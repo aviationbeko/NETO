@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NETO - Okul Yönetim Sistemi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=10.0">
+    <style>
+        /* ULTRA PREMIUM ANIMATED BACKGROUND */
+        .bg-animated {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -10;
+            background: #020617; overflow: hidden;
+        }
+        .bg-blob {
+            position: absolute; border-radius: 50%;
+            filter: blur(120px); animation: moveBlob 25s infinite alternate ease-in-out; opacity: 0.7;
+        }
+        .bg-blob-1 { width: 900px; height: 900px; top: -300px; left: -300px; background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, transparent 70%); }
+        .bg-blob-2 { width: 800px; height: 800px; bottom: -200px; right: -200px; background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, transparent 70%); animation-delay: -5s; }
+        .bg-blob-3 { width: 600px; height: 600px; top: 40%; left: 30%; background: radial-gradient(circle, rgba(96, 165, 250, 0.15) 0%, transparent 70%); animation-duration: 35s; }
+        .bg-blob-4 { width: 500px; height: 500px; top: 10%; right: 10%; background: radial-gradient(circle, rgba(29, 78, 216, 0.2) 0%, transparent 70%); animation-duration: 40s; animation-delay: -15s; }
+        
+        /* Floating Particles / Stars */
+        .particles { position: absolute; inset: 0; pointer-events: none; }
+        .particle { position: absolute; background: white; border-radius: 50%; opacity: 0.3; animation: float 10s infinite linear; }
+        
+        @keyframes moveBlob { 
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); } 
+            50% { transform: translate(15vw, 15vh) scale(1.1) rotate(180deg); } 
+            100% { transform: translate(-10vw, 10vh) scale(0.9) rotate(360deg); } 
+        }
+        @keyframes float {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+        .digital-lines { position: absolute; inset: 0; background-image: linear-gradient(rgba(59, 130, 246, 0.05) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(59, 130, 246, 0.05) 1.5px, transparent 1.5px); background-size: 60px 60px; opacity: 0.4; }
+        
+        /* GLOBAL DARK MODE FORCE */
+        input, select, textarea, .form-control { background-color: #000000 !important; color: #ffffff !important; border-color: rgba(59, 130, 246, 0.5) !important; }
+        .card, .card-body, .modal-content { background-color: rgba(15, 23, 42, 0.9) !important; color: #ffffff !important; }
+        .topbar, .topbar * { color: #ffffff !important; }
+    </style>
+</head>
+<body class="{% block body_class %}{% endblock %} text-light">
+    <div class="bg-animated">
+        <div class="digital-lines"></div>
+        <div class="bg-blob bg-blob-1"></div>
+        <div class="bg-blob bg-blob-2"></div>
+        <div class="bg-blob bg-blob-3"></div>
+        <div class="bg-blob bg-blob-4"></div>
+        <div class="particles" id="particle-container"></div>
+    </div>
+    
+    <script>
+        // Kabarcık/Yıldız Oluşturucu
+        const container = document.getElementById('particle-container');
+        for(let i=0; i<30; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.width = p.style.height = (Math.random() * 3 + 1) + 'px';
+            p.style.animationDelay = (Math.random() * 10) + 's';
+            p.style.animationDuration = (Math.random() * 15 + 10) + 's';
+            container.appendChild(p);
+        }
+    </script>
+    
+    {% if not hide_sidebar %}
+    <div class="app-wrapper">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <h2 style="font-size:1.4rem; font-weight:800;">NETO <span style="font-weight:600; opacity:0.8; display:block; font-size:0.75rem; color:#60a5fa; margin-top:4px;">Okul Yetkilendirme Sistemi</span></h2>
+            </div>
+            
+            <div class="sidebar-menu">
+                <div class="menu-section">Genel Bakış</div>
+                <a href="{{ url_for('index') }}" class="menu-item">
+                    <span style="width:22px; margin-right:8px;">📋</span> Ana Pano
+                </a>
+                <a href="{{ url_for('schedule') }}" class="menu-item">
+                    <span style="width:22px; margin-right:8px;">📅</span> Ders Programı
+                </a>
+                <a href="{{ url_for('teachers') }}" class="menu-item">
+                    <span style="width:22px; margin-right:8px;">🎓</span> Eğitmenler
+                </a>
+                
+                <div class="menu-section">Eğitim Merkezi</div>
+                <a href="{{ url_for('exams') }}" class="menu-item">
+                    <span style="width:22px; margin-right:8px;">📝</span> Denemeler
+                </a>
+                <a href="{{ url_for('exam_keys') }}" class="menu-item">
+                    <span style="width:22px; margin-right:8px;">🔑</span> Cevap Anahtarları
+                </a>
+
+                <div class="menu-section">Yönetim</div>
+                {% if session.get('user_id') %}
+                <a href="{{ url_for('admin_dashboard') }}" class="menu-item">
+                    <span style="width:22px; margin-right:8px; color:#60a5fa;">⚙️</span> Admin Paneli
+                </a>
+                {% else %}
+                <div class="menu-section">Sistem Girişi</div>
+                <a href="{{ url_for('login') }}" class="menu-item">
+                    <span style="width:22px; margin-right:8px;">🔐</span> Giriş Yap
+                </a>
+                {% endif %}
+                <div style="margin-top:20px; padding: 15px; border-top: 1px solid rgba(255,255,255,0.05); text-align: left; font-size: 0.8rem; color: rgba(255,255,255,0.5);">
+                    <strong style="color: rgba(255,255,255,0.7); display:block; margin-bottom:8px;">🎓 Yapımcı Ekibi:</strong>
+                    <div style="display:flex; flex-direction:column; gap:4px; font-weight:600;">
+                        <span style="color: #60a5fa;">8/E Ebubekir Bora</span>
+                        <span style="color: #60a5fa;">8/E Osman Bora</span>
+                        <span style="color: #60a5fa;">8/D Hasan J.</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        
+        <div class="content-wrapper">
+            <header class="topbar">
+                <div class="topbar-actions">
+                    {% if session.get('user_id') %}
+                        <div style="display: flex; align-items:center; gap: 12px;">
+                            <span style="font-weight: 800; font-size: 1rem; color:#ffffff !important;">Merhaba, {{ session.get('username') }}</span>
+                            <div class="user-badge" style="background:#2563eb; color:white;">{{ session.get('username')[0].upper() }}</div>
+                            <a href="{{ url_for('logout') }}" class="btn btn-sm" style="background:#ef4444; color:black !important; font-weight:900; border-radius:10px; padding:8px 15px;">Çıkış Yap</a>
+                        </div>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary">Giriş Yap</a>
+                    {% endif %}
+                </div>
+            </header>
+            
+            <main class="main-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                <div style="font-weight:700;">{{ message }}</div>
+                                <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-size:1.1rem;font-weight:700;">✕</button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                {% block content %}{% endblock %}
+            </main>
+            </main>
+        </div>
+    </div>
+    {% else %}
+        <!-- For Authentication / Standalone pages without sidebar -->
+        {% block standalone %}{% endblock %}
+    {% endif %}
+
+    {% block scripts %}
+    <script>
+        function showTab(evt, tabId) {
+            document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if(evt) evt.currentTarget.classList.add('active');
+        }
+        
+        window.onload = function() {
+            if(window.location.hash) {
+                var hash = window.location.hash.substring(1);
+                var targetTab = document.getElementById(hash);
+                if(targetTab && targetTab.classList.contains('tab-pane')){
+                    showTab(null, hash);
+                    document.querySelectorAll('.nav-tab').forEach(t => {
+                        if(t.getAttribute('onclick') && t.getAttribute('onclick').includes("'" + hash + "'"))
+                            t.classList.add('active');
+                    });
+                }
+            }
+        };
+    </script>
+    {% endblock %}
+</body>
+</html>

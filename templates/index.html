@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NETO Okul Yönetim Sistemi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --p-blue: #3b82f6; --s-blue: #1d4ed8; --dark: #020617; }
+        body { font-family: 'Outfit', sans-serif; background: var(--dark); color: #ffffff; overflow-x: hidden; min-height: 100vh; }
+        .bg-animated { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -10; background: #020617; overflow: hidden; }
+        .bg-blob { position: absolute; border-radius: 50%; filter: blur(120px); animation: moveBlob 20s infinite alternate ease-in-out; opacity: 0.8; }
+        .bg-blob-1 { width: 900px; height: 900px; top: -300px; left: -300px; background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, transparent 70%); }
+        .bg-blob-2 { width: 800px; height: 800px; bottom: -200px; right: -200px; background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, transparent 70%); animation-delay: -5s; }
+        .bg-blob-3 { width: 600px; height: 600px; top: 40%; left: 30%; background: radial-gradient(circle, rgba(96, 165, 250, 0.15) 0%, transparent 70%); animation-duration: 30s; }
+        .particles { position: absolute; inset: 0; pointer-events: none; }
+        .particle { position: absolute; background: white; border-radius: 50%; opacity: 0.5; animation: float 10s infinite linear; }
+        @keyframes moveBlob { 0% { transform: translate(0, 0) scale(1) rotate(0deg); } 50% { transform: translate(15vw, 15vh) scale(1.1) rotate(180deg); } 100% { transform: translate(-10vw, 10vh) scale(0.9) rotate(360deg); } }
+        @keyframes float { 0% { transform: translateY(105vh) scale(0); opacity: 0; } 100% { transform: translateY(-5vh) scale(1.2); opacity: 0; } }
+        .digital-lines { position: absolute; inset: 0; background-image: linear-gradient(rgba(59, 130, 246, 0.05) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(59, 130, 246, 0.05) 1.5px, transparent 1.5px); background-size: 50px 50px; opacity: 0.6; }
+        .glass { background: rgba(10, 15, 25, 0.9) !important; backdrop-filter: blur(40px); border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 10px 50px rgba(0, 0, 0, 0.8); }
+        .glass-hover:hover { background: rgba(30, 41, 59, 0.95); border-color: rgba(59, 130, 246, 0.6); transform: translateY(-8px); transition: all 0.4s ease; }
+        .blue-gradient-text { background: linear-gradient(to right, #ffffff, #60a5fa); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font-weight: 950; }
+        .btn-premium { background: #000000 !important; border: 2px solid #2563eb; border-radius: 20px; font-weight: 900; transition: all 0.4s; position: relative; overflow: hidden; color: #ffffff !important; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; text-transform: uppercase; }
+        .btn-premium:hover { transform: scale(1.03); box-shadow: 0 0 40px rgba(37, 99, 235, 0.5); background: #111827 !important; }
+        input, select, textarea { background: #000000 !important; color: #ffffff !important; border: 2px solid rgba(59, 130, 246, 0.3) !important; transition: border 0.3s; padding: 12px 16px; border-radius: 12px; }
+        input:focus { border-color: #3b82f6 !important; outline: none; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeInUp 0.6s ease-out; }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        .schedule-table { width: 100%; border-collapse: separate; border-spacing: 8px; }
+        .schedule-cell { background: rgba(30, 41, 59, 0.4); padding: 15px; border-radius: 16px; text-align: center; border: 1px solid rgba(255,255,255,0.03); }
+        .cell-header { font-weight: 900; background: rgba(59, 130, 246, 0.2); letter-spacing: 2px; }
+        .nav-tab { cursor:pointer; font-weight: 950; padding: 12px 20px; border-radius: 15px; text-align: center; color: #94a3b8; transition: 0.3s; }
+        .nav-tab.active { background: rgba(37, 99, 235, 0.2); color: white; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .badge { padding: 4px 10px; border-radius: 8px; font-size: 0.7rem; font-weight: 900; text-transform: uppercase; }
+        .badge-admin { background: #ef444422; color: #ef4444; border: 1px solid #ef4444; }
+        .badge-class { background: #10b98122; color: #10b981; border: 1px solid #10b981; }
+        .badge-student { background: #3b82f622; color: #3b82f6; border: 1px solid #3b82f6; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="bg-animated"><div class="digital-lines"></div><div class="bg-blob bg-blob-1"></div><div class="bg-blob bg-blob-2"></div><div class="bg-blob bg-blob-3"></div><div class="particles" id="particle-container"></div></div>
+
+    <div id="loader" class="fixed inset-0 z-[1000] glass flex flex-col items-center justify-center">
+        <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-blue-400 font-black tracking-widest mt-6 animate-pulse uppercase">NETO YÜKLENİYOR...</p>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="view-login" class="min-h-screen flex items-center justify-center p-6">
+        <div class="glass w-full max-w-md p-10 md:p-14 rounded-[3.5rem] animate__animated animate__zoomIn shadow-2xl">
+            <div class="text-center mb-10">
+                <div class="w-16 h-16 bg-blue-600 rounded-2xl mx-auto flex items-center justify-center mb-6 shadow-2xl shadow-blue-500/30"><i data-lucide="shield" class="text-white w-8 h-8 fill-white"></i></div>
+                <h1 class="text-3xl font-black text-white tracking-tighter">NETO PORTAL</h1>
+                <p class="text-blue-400/80 font-bold mt-2 uppercase tracking-widest text-[10px]">Okul Yönetim Sistemi</p>
+            </div>
+            <form id="login-form" class="space-y-4">
+                <input type="text" id="username" required class="w-full rounded-2xl outline-none font-medium" placeholder="Kullanıcı Adı">
+                <input type="password" id="password" required class="w-full rounded-2xl outline-none font-medium" placeholder="Güvenlik Kodu">
+                <button type="submit" class="w-full btn-premium py-5 text-lg tracking-tighter uppercase mt-2">SİSTEME GİRİŞ YAP</button>
+                <div id="login-error" class="text-red-400 text-center font-black text-xs hidden">Giriş başarısız! Bilgileri kontrol edin.</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- APP STRUCTURE -->
+    <div id="app-structure" class="hidden min-h-screen flex flex-col lg:flex-row">
+        <aside class="lg:w-72 glass m-4 lg:m-6 rounded-[2.5rem] p-6 flex flex-col justify-between border-blue-500/10">
+            <div>
+                <div class="flex items-center space-x-3 mb-10 px-2">
+                    <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center"><i data-lucide="terminal" class="text-white w-6 h-6"></i></div>
+                    <span class="font-black text-xl tracking-tighter text-white">NETO</span>
+                </div>
+                <nav class="space-y-1" id="main-nav">
+                    <button data-target="home" class="nav-btn w-full flex items-center space-x-3 px-5 py-4 rounded-xl font-bold text-slate-400 hover:text-white transition-all text-sm"><i data-lucide="home" class="w-5 h-5"></i><span>Dashboard</span></button>
+                    <button data-target="schedule" class="nav-btn w-full flex items-center space-x-3 px-5 py-4 rounded-xl font-bold text-slate-400 hover:text-white transition-all text-sm"><i data-lucide="calendar" class="w-5 h-5"></i><span>Ders Programı</span></button>
+                    <button data-target="exams" class="nav-btn w-full flex items-center space-x-3 px-5 py-4 rounded-xl font-bold text-slate-400 hover:text-white transition-all text-sm"><i data-lucide="file-text" class="w-5 h-5"></i><span>Sınavlar</span></button>
+                    <button data-target="teachers" class="nav-btn w-full flex items-center space-x-3 px-5 py-4 rounded-xl font-bold text-slate-400 hover:text-white transition-all text-sm"><i data-lucide="users" class="w-5 h-5"></i><span>Eğitmenler</span></button>
+                    <button data-target="admin" id="nav-admin" class="nav-btn w-full hidden flex items-center space-x-3 px-5 py-4 rounded-xl font-bold text-red-500/80 hover:text-red-400 transition-all text-sm"><i data-lucide="settings" class="w-5 h-5"></i><span>Yönetim</span></button>
+                </nav>
+            </div>
+            <div class="pt-6 border-t border-white/5 text-center">
+                <div id="user-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center font-black text-xl mx-auto mb-3">--</div>
+                <div class="text-[10px] font-black tracking-widest text-white/40 mb-4" id="user-role-display">ROL: ...</div>
+                <button onclick="logout()" class="btn-premium text-white !rounded-xl !border-red-500/30 font-black text-[10px] w-full p-3"><i data-lucide="power" class="w-3 h-3"></i> ÇIKIŞ</button>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-6 lg:p-10 overflow-y-auto">
+            <!-- DASHBOARD -->
+            <section id="view-home" class="tab-content space-y-8">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <h2 class="text-4xl font-black text-white tracking-tighter">Hoş Geldiniz, <span id="welcome-name" class="blue-gradient-text">...</span></h2>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass p-8 rounded-[3rem] border-l-4 border-l-blue-600 bg-blue-600/5">
+                        <h4 class="text-[10px] font-black text-blue-400 mb-4 uppercase tracking-widest flex items-center gap-2"><i data-lucide="info" class="w-4 h-4"></i> Sınıf Künyesi</h4>
+                        <div class="space-y-1">
+                            <p class="text-2xl font-black text-white" id="dash-class-name">—</p>
+                            <p class="text-xs font-bold text-blue-200/50 uppercase tracking-tighter" id="dash-class-role">Öğrenci Hesabı</p>
+                        </div>
+                    </div>
+                    <div class="glass p-8 rounded-[3rem]">
+                        <h4 class="text-[10px] font-black text-blue-400 mb-4 uppercase tracking-widest flex items-center gap-2"><i data-lucide="award" class="w-4 h-4"></i> Haftanın Sınıfı</h4>
+                        <p id="class-of-week" class="text-2xl font-black text-white">—</p>
+                    </div>
+                    <div class="glass p-8 rounded-[3rem]">
+                        <h4 class="text-[10px] font-black text-blue-400 mb-4 uppercase tracking-widest flex items-center gap-2"><i data-lucide="star" class="w-4 h-4"></i> Onur Kurulu</h4>
+                        <p id="honor-board" class="text-sm font-bold text-white leading-relaxed">—</p>
+                    </div>
+                </div>
+
+                <div id="flash-banner" class="hidden p-6 rounded-3xl glass border-2 border-yellow-500/20 bg-yellow-500/5 animate__animated animate__pulse animate__infinite">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center text-black font-black">!</div>
+                        <p id="flash-text" class="text-white font-black italic"></p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <h4 class="text-xl font-black text-white px-2">Akış 📢</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="home-announcements"></div>
+                </div>
+            </section>
+
+            <!-- SCHEDULE -->
+            <section id="view-schedule" class="tab-content space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <h2 class="text-4xl font-black tracking-tighter uppercase">Ders Programı 📅</h2>
+                    <div class="flex gap-4 w-full md:w-auto" id="sched-selector-area">
+                        <select id="sched-class-select" class="flex-1 md:w-48 rounded-xl font-bold text-xs bg-black border-blue-500/30">
+                            <option value="">Sınıf Seçin...</option>
+                        </select>
+                        <button onclick="editSchedule()" id="btn-edit-sched" class="btn-premium px-6 py-3 text-[10px] !rounded-xl hidden">DÜZENLE</button>
+                    </div>
+                </div>
+
+                <!-- WARNING MSG -->
+                <div id="schedule-empty-msg" class="hidden glass p-10 lg:p-16 rounded-[4rem] text-center space-y-8 animate__animated animate__fadeIn border-2 border-dashed border-blue-500/30">
+                    <div class="w-24 h-24 bg-blue-500/10 rounded-full mx-auto flex items-center justify-center"><i data-lucide="info" class="w-12 h-12 text-blue-500"></i></div>
+                    <div class="space-y-4">
+                        <h3 class="text-3xl font-black text-white italic tracking-tighter">⚠️ DİKKAT: PROGRAM EKSİK!</h3>
+                        <p class="text-slate-400 font-bold max-w-2xl mx-auto leading-loose text-sm italic">
+                            Eğitim-öğretim sürecinin aksamaması ve öğrencilerin ders takibini doğru yapabilmesi için <span class="text-blue-400">Sınıf Başkanı</span>'nın en kısa sürede güncel ders programını sisteme işlemesi rica olunur. 
+                            <br><br>
+                            <span class="text-xs text-white/40 font-black uppercase tracking-widest border-t border-white/5 pt-4 block">Önemli Not: Program bir kez girildiğinde, sistem kalitesi gereği 48 saat boyunca tekrar güncellenemeyecektir. Lütfen verileri dikkatli giriniz.</span>
+                        </p>
+                    </div>
+                    <div id="sched-entry-btn-area"></div>
+                </div>
+
+                <!-- 48H COOLDOWN WARNING PAGE -->
+                <div id="schedule-cooldown-page" class="hidden glass p-10 lg:p-20 rounded-[4rem] text-center space-y-10 animate__animated animate__fadeIn">
+                    <div class="w-28 h-28 bg-yellow-500/20 rounded-full mx-auto flex items-center justify-center animate-pulse"><i data-lucide="shield-alert" class="w-14 h-14 text-yellow-500"></i></div>
+                    <div class="space-y-6">
+                        <h3 class="text-4xl font-black text-white italic tracking-tighter uppercase underline decoration-yellow-500 decoration-4 underline-offset-8">SAYIN SINIF BAŞKANI, DİKKATİNİZE!</h3>
+                        <div class="max-w-3xl mx-auto space-y-6 text-slate-300 font-bold leading-relaxed text-lg">
+                            <p>Ders programı veri girişi aşamasına geçmek üzeresiniz. Eğitim maratonunda hatasız bir takip için sistemimiz <span class="text-yellow-500 underline">48 saat kuralı</span> ile korunmaktadır.</p>
+                            <div class="bg-black/40 p-6 rounded-3xl border border-white/5 text-left text-sm space-y-4">
+                                <div class="flex gap-4"><i data-lucide="check-circle" class="text-green-500 w-6 h-6 shrink-0"></i> <span>Girdiğiniz veriler tüm sınıf arkadaşlarınızın ekranına anında yansıyacaktır.</span></div>
+                                <div class="flex gap-4"><i data-lucide="clock" class="text-yellow-500 w-6 h-6 shrink-0"></i> <span>Kaydedilen program, sistem kalitesi gereği <b>48 saat boyunca</b> tekrar değiştirilemeyecektir.</span></div>
+                                <div class="flex gap-4"><i data-lucide="edit-3" class="text-blue-400 w-6 h-6 shrink-0"></i> <span>Lütfen ders adlarını ve hoca bilgilerini doğruluğundan emin olarak giriniz.</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col md:flex-row gap-4 justify-center pt-6">
+                        <button onclick="showView('schedule')" class="px-10 py-5 font-black text-xs uppercase opacity-50 hover:opacity-100 transition-all">VAZGEÇ</button>
+                        <button onclick="startScheduleEditor()" class="btn-premium px-16 py-6 text-md !rounded-3xl shadow-2xl shadow-blue-500/20">HER ŞEYİ ANLADIM, PROGRAMI OLUŞTUR</button>
+                    </div>
+                </div>
+
+                <div id="schedule-display" class="hidden glass p-6 lg:p-10 rounded-[3rem] overflow-x-auto shadow-2xl">
+                    <table class="schedule-table">
+                        <thead><tr id="sched-header"><th class="schedule-cell cell-header">SAAT</th><th class="schedule-cell cell-header">PZT</th><th class="schedule-cell cell-header">SALI</th><th class="schedule-cell cell-header">ÇAR</th><th class="schedule-cell cell-header">PRŞ</th><th class="schedule-cell cell-header">CUMA</th></tr></thead>
+                        <tbody id="sched-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- EXAMS -->
+            <section id="view-exams" class="tab-content space-y-10 pb-20">
+                <div class="flex items-center gap-4"><h2 class="text-4xl font-black tracking-tighter uppercase">Sınavlar 📝</h2></div>
+                <h4 class="text-xl font-black border-l-4 border-l-blue-500 pl-4 py-1">Yaklaşan Sınavlar</h4>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6" id="exams-list-future"></div>
+                
+                <h4 class="text-xl font-black border-l-4 border-l-slate-700 pl-4 py-1 opacity-50">Geçmiş Sınavlar</h4>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 opacity-40 grayscale-[0.5]" id="exams-list-past"></div>
+                
+                <h4 class="text-2xl font-black border-t border-white/5 pt-10 uppercase tracking-tighter">Cevap Anahtarları 🔑</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8" id="keys-list"></div>
+            </section>
+
+            <!-- TEACHERS -->
+            <section id="view-teachers" class="tab-content">
+                <h2 class="text-4xl font-black tracking-tighter uppercase mb-10">Eğitmenler 🎓</h2>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6" id="teachers-list"></div>
+            </section>
+
+            <!-- ADMIN -->
+            <section id="view-admin" class="tab-content space-y-8 pb-32">
+                <div class="flex items-center justify-between"><h2 class="text-4xl font-black text-red-500 italic uppercase tracking-tighter">ROOT KONTROL</h2><div class="badge badge-admin">TAM YETKİLİ</div></div>
+                <div class="flex flex-wrap gap-2 overflow-x-auto pb-4" id="admin-tabs">
+                    <div class="nav-tab active" data-tab="adm-users">Kullanıcılar</div>
+                    <div class="nav-tab" data-tab="adm-anns">Duyurular</div>
+                    <div class="nav-tab" data-tab="adm-exams">Sınavlar</div>
+                    <div class="nav-tab" data-tab="adm-teachers">Hocalar</div>
+                    <div class="nav-tab" data-tab="adm-settings">Sistem Ayarları</div>
+                </div>
+
+                <!-- ADMIN: USERS -->
+                <div id="adm-users" class="admin-pane space-y-6">
+                    <div class="glass p-8 rounded-[3rem]">
+                        <h4 class="text-sm font-black text-blue-400 mb-6 uppercase tracking-widest">Kayıt Terminali</h4>
+                        <form id="form-add-user" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                                <input type="text" id="add-u-name" required placeholder="Kullanıcı Adı" class="rounded-xl">
+                                <input type="password" id="add-u-pass" required placeholder="Şifre" class="rounded-xl">
+                                <select id="add-u-role" class="rounded-xl">
+                                    <option value="student">Öğrenci</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                                <select id="add-u-grade" class="rounded-xl"><option value="">Sınıf Yok</option><option value="5">5. Sınıf</option><option value="6">6. Sınıf</option><option value="7">7. Sınıf</option><option value="8">8. Sınıf</option></select>
+                                <select id="add-u-branch" class="rounded-xl"><option value="">Şube Yok</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option></select>
+                            </div>
+                            <div class="flex items-center gap-3 py-2">
+                                <button type="button" onclick="toggleAddUserSched()" class="text-[10px] font-black underline text-blue-400 uppercase tracking-tighter">Ders Programını Şimdi Tanımla (Opsiyonel)</button>
+                            </div>
+                            <div id="add-u-sched-area" class="hidden glass p-6 rounded-[2rem] bg-black/20">
+                                <p class="text-[10px] font-black text-blue-400 mb-4 tracking-widest uppercase">İlk Ders Programı Matrisi</p>
+                                <div id="add-u-sched-grid" class="grid grid-cols-1 md:grid-cols-5 gap-3"></div>
+                            </div>
+                            <button type="submit" class="btn-premium w-full py-4 mt-2">SİSTEME TANIMLA VE KAYDET</button>
+                        </form>
+                    </div>
+                    <div class="glass rounded-[3rem] overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-blue-600/10"><tr class="text-[10px] font-black uppercase text-blue-400"><th class="p-5">Kullanıcı</th><th class="p-5">Grup/Sınıf</th><th class="p-5">Rol</th><th class="p-5 text-right">Eylemler</th></tr></thead>
+                            <tbody id="adm-users-list" class="text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- OTHER ADMIN PANES -->
+                <div id="adm-anns" class="admin-pane hidden space-y-6"><div class="glass p-8 rounded-[3rem]"><form id="form-add-ann" class="space-y-4"><input type="text" id="add-ann-title" required placeholder="Başlık" class="w-full"><textarea id="add-ann-body" required placeholder="İçerik..." rows="4" class="w-full"></textarea><button type="submit" class="btn-premium w-full py-4">YAYINLA</button></form></div><div id="adm-anns-list" class="grid gap-3"></div></div>
+                <div id="adm-exams" class="admin-pane hidden space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="glass p-8 rounded-[3rem]">
+                            <h4 class="text-[10px] font-black text-blue-400 mb-4 uppercase tracking-widest">Gelecek Sınav Ekle</h4>
+                            <form id="form-add-exam" class="space-y-4"><input type="text" id="add-ex-title" required placeholder="Sınav Adı" class="w-full"><input type="date" id="add-ex-date" required class="w-full bg-black"><button type="submit" class="btn-premium w-full py-4 uppercase">Sisteme Ekle</button></form>
+                        </div>
+                        <div class="glass p-8 rounded-[3rem] border-white/5 bg-white/5">
+                            <h4 class="text-[10px] font-black text-slate-500 mb-4 uppercase tracking-widest">Geçmiş Sınav Kaydı</h4>
+                            <form id="form-add-exam-past" class="space-y-4"><input type="text" id="add-ex-title-p" required placeholder="Geçmiş Sınav Adı" class="w-full"><input type="date" id="add-ex-date-p" required class="w-full bg-black opacity-50"><button type="submit" class="btn-premium w-full py-4 !border-slate-500 !text-slate-400 uppercase">Arşive Ekle</button></form>
+                        </div>
+                    </div>
+                    <div id="adm-exams-list" class="grid gap-3 pt-6 border-t border-white/5"></div>
+                </div>
+                <div id="adm-teachers" class="admin-pane hidden space-y-6"><div class="glass p-8 rounded-[3rem]"><form id="form-add-teacher" class="grid grid-cols-1 md:grid-cols-3 gap-4"><input type="text" id="add-t-name" required placeholder="Hoca Adı"><input type="text" id="add-t-subj" required placeholder="Branş"><button type="submit" class="btn-premium py-4">OLUŞTUR</button></form></div><div id="adm-teachers-list" class="grid gap-3"></div></div>
+                <div id="adm-settings" class="admin-pane hidden space-y-6"><div class="glass p-8 rounded-[3rem]"><form id="form-settings" class="space-y-6"><div><label class="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-2 block">Flash Mesaj (Yayındaki Duyuru)</label><textarea id="set-flash" class="w-full bg-black" rows="2"></textarea><div class="mt-2 flex items-center gap-2"><input type="checkbox" id="set-flash-active" class="w-4 h-4"><span class="text-xs font-bold">Aktif Göster</span></div></div><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-2 block">Haftanın Sınıfı</label><input type="text" id="set-class-week" class="w-full bg-black"></div><div><label class="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-2 block">Onur Kurulu</label><input type="text" id="set-honor" class="w-full bg-black"></div></div><button type="submit" class="btn-premium w-full py-4">OKUL KÜLTÜRÜNÜ GÜNCELLE</button></form></div></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: EDIT USER -->
+    <div id="modal-edit-user" class="fixed inset-0 z-[2000] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-xl"></div>
+        <div class="glass w-full max-w-lg p-10 rounded-[3rem] relative animate__animated animate__fadeInUp">
+            <h3 class="text-2xl font-black mb-8 italic">📝 Kullanıcı terminali güncelleniyor</h3>
+            <form id="form-edit-user" class="space-y-5">
+                <input type="hidden" id="edit-u-id">
+                <div class="space-y-1"><label class="text-[10px] font-black text-blue-400 ml-2">KULLANICI ADI</label><input type="text" id="edit-u-name" required class="w-full"></div>
+                <div class="space-y-1"><label class="text-[10px] font-black text-blue-400 ml-2">ŞİFRE (BOŞ BIRAKIRSANIZ DEĞİŞMEZ)</label><input type="password" id="edit-u-pass" class="w-full" placeholder="••••••••"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1"><label class="text-[10px] font-black text-blue-400 ml-2">ROL</label><select id="edit-u-role" class="w-full"><option value="student">Öğrenci</option><option value="class">Sınıf Başkanı</option><option value="teacher">Hoca</option><option value="admin">Admin</option></select></div>
+                    <div class="space-y-1"><label class="text-[10px] font-black text-blue-400 ml-2">SINIF</label><select id="edit-u-grade" class="w-full"><option value="">Yok</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></div>
+                    <div class="space-y-1"><label class="text-[10px] font-black text-blue-400 ml-2">ŞUBE</label><select id="edit-u-branch" class="w-full"><option value="">Yok</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option></select></div>
+                </div>
+                <div class="flex gap-4 pt-4"><button type="button" onclick="closeModal('modal-edit-user')" class="flex-1 font-bold text-xs uppercase opacity-50">Kapat</button><button type="submit" class="flex-[2] btn-premium py-4">KAYDET</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: SCHEDULE EDIT -->
+    <div id="modal-edit-sched" class="fixed inset-0 z-[2000] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-950/95 backdrop-blur-2xl"></div>
+        <div class="glass w-full max-w-6xl p-8 rounded-[3rem] relative animate__animated animate__zoomIn max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-8"><h3 class="text-3xl font-black uppercase tracking-tighter">📝 Program Masası <span id="edit-sched-title" class="text-blue-500"></span></h3><button onclick="closeModal('modal-edit-sched')" class="w-12 h-12 rounded-full glass flex items-center justify-center"><i data-lucide="x"></i></button></div>
+            <div id="edit-sched-grid" class="grid grid-cols-1 md:grid-cols-5 gap-4"></div>
+            <div class="mt-8 flex justify-end gap-4 border-t border-white/5 pt-6"><button onclick="closeModal('modal-edit-sched')" class="font-black px-6">VAZGEÇ</button><button onclick="saveScheduleBulk()" class="btn-premium px-12 py-4">SİSTEME İŞLE (YAYINLA)</button></div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let globalSettings = {};
+
+        async function api(path, options = {}) {
+            const h = { 'Content-Type': 'application/json' };
+            if (currentUser) { h['X-User'] = currentUser.username; h['X-Pass'] = currentUser.password; }
+            const res = await fetch(path, { ...options, headers: h });
+            const data = await res.json();
+            if (res.status === 401) { logout(); return; }
+            return data;
+        }
+
+        const pContainer = document.getElementById('particle-container');
+        for(let i=0; i<40; i++) {
+            const p = document.createElement('div'); p.className = 'particle'; p.style.left = Math.random() * 100 + '%';
+            p.style.width = p.style.height = (Math.random() * 4 + 1) + 'px'; p.style.animationDelay = (Math.random() * 10) + 's';
+            p.style.animationDuration = (Math.random() * 12 + 8) + 's'; pContainer.appendChild(p);
+        }
+
+        window.onload = () => {
+            const s = localStorage.getItem('neto_user');
+            if (s) { currentUser = JSON.parse(s); startApp(); }
+            else { document.getElementById('loader').classList.add('hidden'); }
+            lucide.createIcons();
+            setupAdminTabs();
+        };
+
+        function logout() { localStorage.removeItem('neto_user'); window.location.reload(); }
+
+        document.getElementById('login-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await api('/api/login', { method:'POST', body: JSON.stringify({username:document.getElementById('username').value, password:document.getElementById('password').value})});
+            if(res && res.ok) { currentUser = res.user; localStorage.setItem('neto_user', JSON.stringify(currentUser)); startApp(); }
+            else document.getElementById('login-error').classList.remove('hidden');
+        };
+
+        async function startApp() {
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('app-structure').classList.remove('hidden');
+            document.getElementById('welcome-name').innerText = currentUser.username;
+            document.getElementById('dash-class-name').innerText = (currentUser.grade && currentUser.branch) ? `${currentUser.grade}/${currentUser.branch} Şubesi` : "Genel Erişim";
+            document.getElementById('dash-class-role').innerText = currentUser.role.toUpperCase() + " YETKİSİ";
+            document.getElementById('user-avatar').innerText = currentUser.username.substring(0,2).toUpperCase();
+            document.getElementById('user-role-display').innerText = `ROL: ${currentUser.role.toUpperCase()}`;
+            
+            // Navigasyon Olaylarını Bağla
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.onclick = () => showView(btn.getAttribute('data-target'));
+            });
+
+            if (currentUser.role === 'admin') document.getElementById('nav-admin').classList.remove('hidden');
+            document.getElementById('loader').classList.add('hidden');
+            showView('home'); loadAllData();
+        }
+
+        function showView(target) {
+            document.querySelectorAll('.tab-content').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('bg-blue-600/10', 'text-white'));
+            document.getElementById('view-' + target).classList.add('active');
+            const btn = document.querySelector(`.nav-btn[data-target="${target}"]`);
+            if (btn) btn.classList.add('bg-blue-600/10', 'text-white');
+            if (target === 'schedule') loadScheduleMenu();
+            if (target === 'admin') loadAdminData();
+            lucide.createIcons(); window.scrollTo(0,0);
+        }
+
+        async function loadAllData() { loadAnnouncements(); loadExams(); loadTeachers(); loadCulture(); }
+
+        async function loadAnnouncements() {
+            const res = await api('/api/announcements');
+            const h = res.data.map(ann => `<div class="glass p-8 rounded-[3rem] glass-hover border-blue-500/5"><h4 class="text-xl font-bold text-white mb-2 line-clamp-1">${ann.title}</h4><p class="text-slate-400 text-xs line-clamp-3 mb-6">${ann.content}</p><div class="text-[10px] font-black text-blue-500 uppercase tracking-widest">${new Date(ann.date).toLocaleDateString('tr-TR')}</div></div>`).join('');
+            document.getElementById('home-announcements').innerHTML = h || '<p class="text-slate-500 text-xs italic col-span-full text-center">Henüz akış yok.</p>';
+        }
+
+        async function loadExams() {
+            const res = await api('/api/exams'); const resKeys = await api('/api/exam_keys');
+            const now = new Date(); now.setHours(0,0,0,0);
+            
+            const future = res.data.filter(ex => new Date(ex.date) >= now);
+            const past = res.data.filter(ex => new Date(ex.date) < now);
+
+            const render = (list) => list.map(ex => `<div class="glass p-6 rounded-[2.5rem] border-l-4 border-l-blue-600"><div class="text-[9px] font-black text-blue-500 uppercase tracking-widest mb-1">${ex.date}</div><h4 class="text-md font-black text-white">${ex.title}</h4></div>`).join('') || '<p class="col-span-full opacity-30 italic text-xs">Kayıt yok.</p>';
+            
+            document.getElementById('exams-list-future').innerHTML = render(future);
+            document.getElementById('exams-list-past').innerHTML = render(past);
+            
+            document.getElementById('keys-list').innerHTML = resKeys.data.map(k => `<div class="glass p-8 rounded-[2.5rem] space-y-4"><div><h4 class="text-xl font-black text-white">${k.title}</h4><p class="text-blue-400 font-bold text-[9px] uppercase tracking-widest mt-1">Ref: ${k.exam_title || k.exam_id}</p></div>${k.text_content ? `<pre class="bg-black/40 p-5 rounded-2xl font-mono text-xs text-blue-200 border border-white/5 overflow-x-auto">${k.text_content}</pre>` : ''}${k.image_filename ? `<img src="/static/uploads/${k.image_filename}" class="w-full rounded-2xl border-2 border-white/5 cursor-zoom-in" onclick="window.open(this.src)">` : ''}</div>`).join('') || '<p class="text-center opacity-30 italic col-span-full">Anahtar yok.</p>';
+        }
+
+        async function loadTeachers() {
+            const res = await api('/api/teachers');
+            document.getElementById('teachers-list').innerHTML = res.data.map(t => `<div class="glass p-8 rounded-[2rem] text-center border-t-2 border-t-white/5 hover:border-t-blue-500 transition-all"><div class="w-12 h-12 bg-white/5 rounded-xl mx-auto flex items-center justify-center mb-4 italic text-sm">Hoca</div><h4 class="text-md font-black text-white">${t.name}</h4><p class="text-blue-400 font-bold text-[10px] uppercase tracking-widest mt-1">${t.subject}</p></div>`).join('');
+        }
+
+        async function loadCulture() {
+            const res = await api('/api/culture'); const d = res.data; globalSettings = d;
+            document.getElementById('class-of-week').innerText = d.class_of_the_week || '—';
+            document.getElementById('honor_board').innerText = d.honor_board || '—';
+            if (d.flash_active == '1') { document.getElementById('flash-banner').classList.remove('hidden'); document.getElementById('flash-text').innerText = d.flash_message; }
+            else document.getElementById('flash-banner').classList.add('hidden');
+        }
+
+        // SCHEDULE LOGIC
+        async function loadScheduleMenu() {
+            const res = await api('/api/classes');
+            const select = document.getElementById('sched-class-select');
+            const curr = select.value;
+            select.innerHTML = '<option value="">Sınıf Seçin...</option>' + res.data.map(c => `<option value="${c}">${c}</option>`).join('');
+            select.value = curr;
+            
+            if (currentUser.grade && currentUser.branch) {
+                const my = `${currentUser.grade}/${currentUser.branch}`;
+                select.value = my;
+                viewSchedule(my);
+                if (currentUser.role === 'class') {
+                    // Düzenleme butonu hazırla
+                    document.getElementById('btn-edit-sched').classList.remove('hidden');
+                    document.getElementById('btn-edit-sched').onclick = () => prepareScheduleEdit();
+                } else {
+                    document.getElementById('sched-selector-area').classList.add('hidden'); // Öğrenci ise seçimi gizle, direkt görsün
+                }
+                select.disabled = true;
+            } else {
+                document.getElementById('sched-selector-area').classList.remove('hidden');
+                select.disabled = false; select.onchange = (e) => viewSchedule(e.target.value);
+            }
+        }
+
+        async function viewSchedule(classStr) {
+            if(!classStr) return;
+            const res = await api('/api/schedule?grade=' + classStr.split('/')[0] + '&branch=' + classStr.split('/')[1]);
+            document.getElementById('schedule-display').classList.toggle('hidden', res.data.length === 0);
+            document.getElementById('schedule-empty-msg').classList.toggle('hidden', res.data.length > 0);
+            
+            if (res.data.length === 0) {
+                document.getElementById('sched-entry-btn-area').innerHTML = (currentUser.role === 'class') ? `<button onclick="prepareScheduleEdit()" class="btn-premium px-10 py-4 mx-auto">🚀 DERS PROGRAMI OLUŞTUR</button>` : `<p class="text-[10px] font-black text-blue-400 p-4 border border-blue-500/20 rounded-xl inline-block uppercase italic">Sınıf Başkanının girişi bekleniyor...</p>`;
+                lucide.createIcons(); return;
+            }
+
+            const tt = {}; [['Pazartesi','Salı','Çarşamba','Perşembe','Cuma']].forEach(arr=>arr.forEach(d=>tt[d]={}));
+            res.data.forEach(s => { if(tt[s.day]) tt[s.day][s.period] = s; });
+            let h = "";
+            for(let p=1; p<=7; p++) {
+                h += `<tr><td class="schedule-cell cell-header border-r border-white/5">${p}. Ders</td>`;
+                ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma'].forEach(d => {
+                    const c = tt[d][p] || {};
+                    h += `<td class="schedule-cell ${c.subject ? 'bg-blue-600/5 border-blue-500/10' : ''}"><div class="font-black text-white text-sm">${c.subject || '—'}</div><div class="text-[9px] text-blue-400 font-bold uppercase mt-1">${c.teacher || ''}</div></td>`;
+                });
+                h += `</tr>`;
+            }
+            document.getElementById('sched-body').innerHTML = h;
+        }
+
+        async function prepareScheduleEdit() {
+            let cs = document.getElementById('sched-class-select').value; 
+            if(!cs && currentUser.grade && currentUser.branch) cs = `${currentUser.grade}/${currentUser.branch}`;
+            if(!cs) return;
+
+            // 48 Saat Veritabanı Kontrolü
+            const meta = await api(`/api/schedule/metadata?grade=${cs.split('/')[0]}&branch=${cs.split('/')[1]}`);
+            if(meta.last_update && currentUser.role !== 'admin') {
+                const lu = new Date(meta.last_update);
+                const diff = (new Date() - lu) / 3600000;
+                if(diff < 48) {
+                    const kalan = Math.ceil(48 - diff);
+                    alert(`⚠️ KISITLAMA: Ders programı en son ${lu.toLocaleString()} tarihinde güncellendi. \n\nYeniden düzenlemek için ${kalan} saat daha beklemeniz gerekmektedir.`);
+                    return;
+                }
+            }
+
+            // Sayfa Olarak Uyarıyı Göster
+            document.getElementById('schedule-empty-msg').classList.add('hidden');
+            document.getElementById('schedule-display').classList.add('hidden');
+            document.getElementById('schedule-cooldown-page').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function startScheduleEditor() {
+            let cs = document.getElementById('sched-class-select').value;
+            if(!cs && currentUser.grade && currentUser.branch) cs = `${currentUser.grade}/${currentUser.branch}`;
+            document.getElementById('schedule-cooldown-page').classList.add('hidden');
+            editSchedule(cs);
+        }
+
+        async function editSchedule(classStr) {
+            let cs = classStr || document.getElementById('sched-class-select').value; 
+            if(!cs && currentUser.grade && currentUser.branch) cs = `${currentUser.grade}/${currentUser.branch}`;
+            if(!cs) return;
+
+            document.getElementById('edit-sched-title').innerText = cs;
+            const res = await api('/api/schedule?grade=' + cs.split('/')[0] + '&branch=' + cs.split('/')[1]);
+            const tt = {}; res.data.forEach(s => { tt[`${s.day}_${s.period}`] = s.subject; });
+            document.getElementById('edit-sched-grid').innerHTML = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma'].map(d => `<div class="space-y-2 bg-black/40 p-4 rounded-3xl border border-white/5"><div class="text-center font-black text-blue-500 border-b border-white/5 pb-2 mb-3 uppercase text-xs">${d}</div>${[1,2,3,4,5,6,7].map(p => { const v = tt[`${d}_${p}`] || ''; return `<input type="text" data-day="${d}" data-period="${p}" value="${v}" placeholder="${p}. Ders" class="w-full text-[10px] p-3 rounded-xl bg-black border-blue-500/20">`; }).join('')}</div>`).join('');
+            document.getElementById('modal-edit-sched').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function saveScheduleBulk() {
+            let cs = document.getElementById('sched-class-select').value;
+            if(!cs && currentUser.grade && currentUser.branch) cs = `${currentUser.grade}/${currentUser.branch}`;
+            if(!cs) { alert("Sınıf bilgisi bulunamadı!"); return; }
+
+            const rs = Array.from(document.querySelectorAll('#edit-sched-grid input')).map(i => ({ day: i.getAttribute('data-day'), period: i.getAttribute('data-period'), subject: i.value })).filter(r => r.subject.trim() !== '');
+            const res = await api('/api/schedule/bulk', { method:'POST', body: JSON.stringify({ grade: cs.split('/')[0], branch: cs.split('/')[1], rows: rs })});
+            
+            if(res.ok) { 
+                alert("Ders programı başarıyla sisteme işlendi ve yayına alındı! ✅");
+                closeModal('modal-edit-sched'); 
+                viewSchedule(cs); 
+            } else {
+                alert("Hata: " + (res.error || "Program kaydedilemedi. Lütfen 48 saat kuralını kontrol edin."));
+            }
+        }
+
+        // ADMIN FUNCTIONS
+        function setupAdminTabs() {
+            document.querySelectorAll('#admin-tabs .nav-tab').forEach(t => t.onclick = () => {
+                document.querySelectorAll('#admin-tabs .nav-tab').forEach(x => x.classList.remove('active')); t.classList.add('active');
+                document.querySelectorAll('.admin-pane').forEach(p => p.classList.add('hidden')); document.getElementById(t.getAttribute('data-tab')).classList.remove('hidden');
+            });
+        }
+
+        async function loadAdminData() {
+            const uRes = await api('/api/users');
+            document.getElementById('adm-users-list').innerHTML = uRes.data.map(u => `<tr class="border-b border-white/5 hover:bg-white/5"><td class="p-5 font-bold">${u.username}</td><td class="p-5 text-slate-400 font-bold">${(u.grade&&u.branch)?`${u.grade}/${u.branch}`:'—'}</td><td class="p-5"><span class="badge ${u.role==='admin'?'badge-admin':u.role==='class'?'badge-class':'badge-student'}">${u.role}</span></td><td class="p-5 text-right"><button onclick='openEditUser(${JSON.stringify(u)})' class="text-blue-400 font-black text-[10px] mr-4 uppercase underline">DÜZENLE</button><button onclick="deleteUser(${u.id})" class="text-red-500 font-black text-[10px] uppercase underline">SİL</button></td></tr>`).join('');
+            const aRes = await api('/api/announcements');
+            document.getElementById('adm-anns-list').innerHTML = aRes.data.map(a => `<div class="glass p-4 rounded-3xl flex justify-between items-center border-l-4 border-blue-600"><div><div class="font-black text-sm">${a.title}</div><div class="text-[9px] text-slate-500 font-bold">${a.date}</div></div><button onclick="deleteAnn(${a.id})" class="p-2 text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('');
+            const eRes = await api('/api/exams');
+            document.getElementById('adm-exams-list').innerHTML = eRes.data.map(e => `<div class="glass p-4 rounded-3xl flex justify-between items-center"><div><div class="font-black text-sm">${e.title}</div><div class="text-[9px] text-blue-500 font-black">${e.date}</div></div><button onclick="deleteExam(${e.id})" class="p-2 text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('');
+            const tRes = await api('/api/teachers');
+            document.getElementById('adm-teachers-list').innerHTML = tRes.data.map(t => `<div class="glass p-4 rounded-3xl flex justify-between items-center"><div><div class="font-black text-sm">${t.name}</div><div class="text-[10px] text-blue-500 font-bold">${t.subject}</div></div><button onclick="deleteTeacher(${t.id})" class="p-2 text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('');
+            lucide.createIcons();
+            document.getElementById('set-flash').value = globalSettings.flash_message || ''; document.getElementById('set-class-week').value = globalSettings.class_of_the_week || '';
+            document.getElementById('set-honor').value = globalSettings.honor_board || ''; document.getElementById('set-flash-active').checked = globalSettings.flash_active == '1';
+        }
+
+        function toggleAddUserSched() {
+            const area = document.getElementById('add-u-sched-area');
+            const grid = document.getElementById('add-u-sched-grid');
+            if(area.classList.contains('hidden')) {
+                grid.innerHTML = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma'].map(d => `<div class="space-y-1"><div class="text-[8px] font-black text-blue-500 mb-1">${d.toUpperCase()}</div>${[1,2,3,4,5,6,7].map(p => `<input type="text" data-day="${d}" data-period="${p}" placeholder="${p}. Ders" class="w-full text-[9px] p-2 rounded-lg bg-black/40 border-blue-500/20">`).join('')}</div>`).join('');
+                area.classList.remove('hidden');
+            } else area.classList.add('hidden');
+        }
+
+        document.getElementById('form-add-user').onsubmit = async (e) => {
+            e.preventDefault();
+            const g = document.getElementById('add-u-grade').value;
+            const b = document.getElementById('add-u-branch').value;
+            const p = { username: document.getElementById('add-u-name').value, password: document.getElementById('add-u-pass').value, role: document.getElementById('add-u-role').value, grade: g, branch: b };
+            const res = await api('/api/users/add', { method:'POST', body: JSON.stringify(p)});
+            
+            if(res.ok) {
+                const area = document.getElementById('add-u-sched-area');
+                if (!area.classList.contains('hidden') && g && b) {
+                    const rs = Array.from(document.querySelectorAll('#add-u-sched-grid input')).map(i => ({ day: i.getAttribute('data-day'), period: i.getAttribute('data-period'), subject: i.value })).filter(r => r.subject.trim() !== '');
+                    if (rs.length > 0) {
+                        await api('/api/schedule/bulk', { method:'POST', body: JSON.stringify({ grade: g, branch: b, rows: rs })});
+                    }
+                    area.classList.add('hidden');
+                }
+                e.target.reset(); loadAdminData(); alert('Hesap (ve program) tanımlandı.');
+            }
+        };
+
+        function openEditUser(u) {
+            document.getElementById('edit-u-id').value = u.id; document.getElementById('edit-u-name').value = u.username;
+            document.getElementById('edit-u-role').value = u.role; document.getElementById('edit-u-grade').value = u.grade || '';
+            document.getElementById('edit-u-branch').value = u.branch || ''; document.getElementById('edit-u-pass').value = '';
+            document.getElementById('modal-edit-user').classList.remove('hidden');
+        }
+
+        document.getElementById('form-edit-user').onsubmit = async (e) => {
+            e.preventDefault(); const id = document.getElementById('edit-u-id').value;
+            const p = { username: document.getElementById('edit-u-name').value, password: document.getElementById('edit-u-pass').value, role: document.getElementById('edit-u-role').value, grade: document.getElementById('edit-u-grade').value, branch: document.getElementById('edit-u-branch').value };
+            const res = await api('/api/users/update/'+id, { method:'POST', body: JSON.stringify(p)}); if(res.ok) { closeModal('modal-edit-user'); loadAdminData(); }
+        }
+
+        document.getElementById('form-add-ann').onsubmit = async (e) => { e.preventDefault(); const res = await api('/api/announcements/add', { method:'POST', body: JSON.stringify({title: document.getElementById('add-ann-title').value, content: document.getElementById('add-ann-body').value})}); if(res.ok) { e.target.reset(); loadAdminData(); loadAnnouncements(); } }
+        document.getElementById('form-add-exam').onsubmit = async (e) => { e.preventDefault(); const res = await api('/api/exams/add', { method:'POST', body: JSON.stringify({title: document.getElementById('add-ex-title').value, date: document.getElementById('add-ex-date').value})}); if(res.ok) { e.target.reset(); loadAdminData(); loadExams(); } }
+        document.getElementById('form-add-exam-past').onsubmit = async (e) => { e.preventDefault(); const res = await api('/api/exams/add', { method:'POST', body: JSON.stringify({title: document.getElementById('add-ex-title-p').value, date: document.getElementById('add-ex-date-p').value})}); if(res.ok) { e.target.reset(); loadAdminData(); loadExams(); } }
+        document.getElementById('form-add-teacher').onsubmit = async (e) => { e.preventDefault(); const res = await api('/api/teachers/add', { method:'POST', body: JSON.stringify({name: document.getElementById('add-t-name').value, subject: document.getElementById('add-t-subj').value})}); if(res.ok) { e.target.reset(); loadAdminData(); loadTeachers(); } }
+        document.getElementById('form-settings').onsubmit = async (e) => { e.preventDefault(); const p = { flash_message: document.getElementById('set-flash').value, flash_active: document.getElementById('set-flash-active').checked ? '1' : '0', class_of_the_week: document.getElementById('set-class-week').value, honor_board: document.getElementById('set-honor').value }; const res = await api('/api/culture', { method:'POST', body: JSON.stringify(p)}); if(res.ok) { loadCulture(); alert('Ayarlar sistem çapında güncellendi.'); } }
+
+        async function deleteUser(id) { if(confirm('Bu kullanıcıyı SİLMEK istediğinizden emin misiniz?')) { await api('/api/users/'+id, {method:'DELETE'}); loadAdminData(); } }
+        async function deleteAnn(id) { if(confirm('Duyuruyu kaldır?')) { await api('/api/announcements/'+id, {method:'DELETE'}); loadAdminData(); loadAnnouncements(); } }
+        async function deleteExam(id) { if(confirm('Sınavı sil?')) { await api('/api/exams/'+id, {method:'DELETE'}); loadAdminData(); loadExams(); } }
+        async function deleteTeacher(id) { if(confirm('Hocayı sil?')) { await api('/api/teachers/'+id, {method:'DELETE'}); loadAdminData(); loadTeachers(); } }
+
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    </script>
+</body>
+</html>

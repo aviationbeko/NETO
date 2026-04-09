@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block content %}
+<div style="max-width: 500px; margin: 50px auto; background: rgba(15,23,42,0.8); backdrop-filter: blur(25px); padding: 40px; border-radius: 20px; border: 1px solid rgba(59,130,246,0.3); box-shadow: 0 20px 60px rgba(0,0,0,0.5);">
+    <div style="text-align: center; margin-bottom: 30px;">
+        <div style="font-size: 3rem; margin-bottom: 10px;">🎓</div>
+        <h2 style="font-size: 1.8rem; font-weight: 900; color: #ffffff;">Sınıf Bilgisi Eksik</h2>
+        <p style="color: #cbd5e1; font-size: 0.95rem; margin-top: 10px;">Devam etmek ve ders programı girebilmek için lütfen temsil ettiğiniz sınıf ve şubeyi sisteme tanımlayın.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('setup_class') }}">
+        <div class="form-group" style="margin-bottom: 25px;">
+            <label style="color: white !important; font-weight: 800; margin-bottom: 12px; display: block;">Sınıf Seviyesi (Örn: 8)</label>
+            <input type="text" name="grade" class="form-control" required placeholder="8" style="background: #000000 !important; color: #ffffff !important; border: 3px solid #2563eb !important; padding: 22px; border-radius: 18px; font-weight: 950; font-size: 1.4rem; width: 100%; text-align: center;">
+        </div>
+        <div class="form-group" style="margin-bottom: 40px;">
+            <label style="color: white !important; font-weight: 800; margin-bottom: 12px; display: block;">Şube (Örn: A)</label>
+            <input type="text" name="branch" class="form-control" required placeholder="A" style="background: #000000 !important; color: #ffffff !important; border: 3px solid #2563eb !important; padding: 22px; border-radius: 18px; font-weight: 950; font-size: 1.4rem; width: 100%; text-align: center; text-transform: uppercase;">
+        </div>
+        
+        <button type="submit" class="btn" style="width: 100%; padding: 22px; font-size: 1.3rem; font-weight: 950; border-radius: 20px; background: #000000 !important; color: #ffffff !important; border: 3px solid #10b981; box-shadow: 0 15px 45px rgba(16, 185, 129, 0.3); cursor: pointer; text-transform: uppercase;">
+            🚀 SİSTEME KAYDET VE BAŞLA
+        </button>
+    </form>
+</div>
+{% endblock %}

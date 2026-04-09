@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block content %}
+<div style="margin-bottom: 30px;">
+    <h2 style="font-size: 2rem; font-weight: 950; color:#ffffff;">🔑 Cevap Anahtarları</h2>
+    <p style="color: #cbd5e1; font-size: 1rem; font-weight:700;">Tamamlanmış denemelerin resmi referans anahtarları.</p>
+</div>
+
+<div class="card" style="border-radius: 25px; background: rgba(30, 41, 59, 0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 20px 50px rgba(0,0,0,0.4);">
+    <div class="card-body" style="padding: 2.5rem;">
+        {% if keys %}
+            <div style="display:flex; flex-direction:column; gap:25px;">
+                {% for key in keys %}
+                <div style="padding: 2rem; border: 2px solid rgba(59, 130, 246, 0.3); border-radius: 25px; background: rgba(59, 130, 246, 0.1); transition: 0.3s;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px;">
+                        <div>
+                            <h3 style="font-size: 1.4rem; color: #ffffff; margin-bottom:8px; font-weight:950;">🔑 {{ key.title }}</h3>
+                            <p style="font-size:1rem; color:#cbd5e1; font-weight:700;">Kaynak Deneme: <strong style="color:#60a5fa;">{{ key.exam_title }}</strong></p>
+                        </div>
+                    </div>
+                    
+                    {% if key.text_content %}
+                    <div style="background: rgba(15, 23, 42, 0.6); padding:20px; border-radius:15px; font-family:'JetBrains Mono', monospace; font-size:1rem; white-space:pre-wrap; color:#ffffff; font-weight:600; border:1px solid rgba(59, 130, 246, 0.3); margin-bottom:20px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.3);">{{ key.text_content }}</div>
+                    {% endif %}
+                    
+                    {% if key.image_filename %}
+                    <div style="margin-top:15px;">
+                        <p style="font-size:0.95rem; color:#94a3b8; font-weight:800; margin-bottom:12px; text-transform: uppercase;">📸 Görsel Referans:</p>
+                        <img src="{{ url_for('static', filename='uploads/' + key.image_filename) }}" 
+                             class="exam-key-image" alt="Cevap Anahtarı Görseli"
+                             style="max-width:100%; max-height:800px; border-radius:20px; border:4px solid rgba(59, 130, 246, 0.3); cursor:pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.5);"
+                             onclick="window.open(this.src)">
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="text-align:center; color:#94a3b8; font-weight:800; padding:4rem; background:rgba(255,255,255,0.05); border-radius:25px;">Sistemde kayıtlı cevap anahtarı bulunamadı.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
