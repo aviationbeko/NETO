@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+{% block content %}
+<div style="margin-bottom: 20px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+        <h2 style="font-size: 1.8rem; font-weight: 950; color:#ffffff;">📅 Ders Programı</h2>
+        <p style="color: #ffffff; font-size: 1rem; font-weight:600;">Haftalık programınızı görüntüleyin ve yönetin.</p>
+    </div>
+</div>
+
+<div class="card" style="border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(20px);">
+    <div class="card-body" style="padding: 30px;">
+
+        {% if session.get('role') != 'class' %}
+        <!-- Admin/Filtre Paneli -->
+        <form method="GET" action="{{ url_for('schedule') }}" style="background: rgba(59, 130, 246, 0.1); padding: 25px; border-radius: 20px; border: 2px solid rgba(59, 130, 246, 0.2); margin-bottom: 30px; display:flex; gap:20px; align-items:flex-end; flex-wrap:wrap;">
+            <div class="form-group" style="margin-bottom:0; min-width:160px;">
+                <label style="color: #ffffff !important; font-weight: 900; font-size: 0.85rem; margin-bottom: 8px; display: block;">SINIF</label>
+                <input type="text" name="grade" class="form-control" value="{{ selected_grade }}" placeholder="Örn: 8" style="background: rgba(15, 23, 42, 0.6); color: white !important; border: 2px solid rgba(59, 130, 246, 0.4); font-weight: 700; border-radius: 12px; height: 50px;">
+            </div>
+            <div class="form-group" style="margin-bottom:0; min-width:130px;">
+                <label style="color: #ffffff !important; font-weight: 900; font-size: 0.85rem; margin-bottom: 8px; display: block;">ŞUBE</label>
+                <input type="text" name="branch" class="form-control" value="{{ selected_branch }}" placeholder="Örn: A" style="background: rgba(15, 23, 42, 0.6); color: white !important; border: 2px solid rgba(59, 130, 246, 0.4); font-weight: 700; border-radius: 12px; height: 50px;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="height:50px; font-weight: 900; padding: 0 35px; border-radius: 12px; background: #2563eb; border: none; cursor: pointer; font-size: 1rem;">🔍 SORGULA</button>
+        </form>
+
+        {% if all_classes %}
+        <div style="margin-bottom:25px;">
+            <p style="font-size:0.85rem; color:#ffffff; margin-bottom:12px; font-weight: 900; letter-spacing: 1px;">KAYITLI TÜM SINIFLAR</p>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                {% for c in all_classes %}
+                <a href="{{ url_for('schedule') }}?grade={{ c.grade }}&branch={{ c.branch }}" 
+                   class="badge {% if c.grade == selected_grade and c.branch == selected_branch %}badge-primary{% else %}badge-neutral{% endif %}"
+                   style="padding:12px 20px; text-decoration:none; font-size:0.95rem; border-radius:15px; font-weight: 800; border: 2px solid rgba(59, 130, 246, 0.3); transition: 0.2s; color: white !important; cursor: pointer;">
+                    {{ c.grade }}/{{ c.branch }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        {% if selected_grade and selected_branch and has_schedule %}
+        <div style="margin-bottom:25px; padding:20px 30px; background:rgba(255,255,255,0.05); border-radius:20px; border: 2px solid rgba(59,130,246,0.3); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+            <span style="font-size: 1.3rem; font-weight: 950; color: #ffffff;">📅 {{ selected_grade }}-{{ selected_branch }} Haftalık Programı</span>
+            {% if session.get('role') == 'class' %}
+            <button onclick="document.getElementById('schedule-edit-modal').style.display='flex';" class="btn" style="background: #2563eb; color: white; font-weight: 900; padding: 12px 25px; border-radius: 12px; border: none; cursor: pointer; transition: 0.3s; font-size: 1rem; box-shadow: 0 5px 15px rgba(37,99,235,0.3);">✏️ DÜZENLE</button>
+            {% endif %}
+        </div>
+
+        <div class="table-responsive">
+            <table class="table" style="background: rgba(15, 23, 42, 0.4); border-radius: 20px; overflow: hidden; border: 2px solid rgba(255,255,255,0.05);">
+                <thead>
+                    <tr style="background: rgba(59, 130, 246, 0.25);">
+                        <th style="width:130px; color: #ffffff !important; font-weight: 950; text-align: center; font-size: 0.9rem; padding: 20px; border-bottom: none;">SAAT</th>
+                        {% for day in days %}<th style="color: #ffffff !important; font-weight: 950; text-align: center; font-size: 0.9rem; padding: 20px; border-bottom: none;">{{ day | upper }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in periods %}
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <td style="font-weight: 950; color: #ffffff; background: rgba(59, 130, 246, 0.1); text-align: center; border-right: 2px solid rgba(255,255,255,0.05); font-size: 1rem;">{{ p }}. Ders</td>
+                        {% for day in days %}
+                            {% set cell = timetable[day][p] %}
+                            <td style="text-align: center; padding: 20px; {% if cell.subject %}background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2);{% endif %}">
+                                {% if cell.subject %}
+                                    <span style="color: #ffffff !important; font-weight: 950; display: block; font-size: 1.1rem; margin-bottom: 4px;">{{ cell.subject }}</span>
+                                    <span style="color: #ffffff !important; font-weight: 800; font-size: 0.85rem; text-transform: uppercase;">{{ cell.teacher }}</span>
+                                {% else %}
+                                    <span style="color: rgba(255,255,255,0.2); font-weight: 600; font-size: 0.9rem;">—</span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% elif session.get('role') == 'class' %}
+            <!-- PROGRAM GİRİLMEMİŞ UYARISI -->
+            <div style="text-align: center; padding: 5rem 2rem; background: rgba(255,255,255,0.02); border-radius: 30px; border: 4px dashed #10b981; box-shadow: 0 30px 70px rgba(0,0,0,0.3); backdrop-filter: blur(10px);">
+                <div style="font-size: 6rem; margin-bottom: 30px;">📢</div>
+                <h2 style="color: #ffffff; font-weight: 950; font-size: 2.5rem; margin-bottom: 20px;">DERS PROGRAMI EKSİK!</h2>
+                <p style="color: #ffffff; font-size: 1.3rem; font-weight: 700; margin-bottom: 40px; max-width: 650px; margin-left: auto; margin-right: auto; line-height: 1.6;">
+                    Bu sınıfın ders programı henüz doldurulmamış.<br>
+                    <span style="background: rgba(16, 185, 129, 0.2); color: #ffffff; padding: 2px 10px; border-radius: 6px;">Sınıf Başkanı</span> olarak hemen giriş yapabilirsin.
+                </p>
+                <button onclick="document.getElementById('schedule-edit-modal').style.display='flex';" class="btn" style="background: #10b981; color: white; padding: 22px 60px; font-size: 1.4rem; font-weight: 950; border-radius: 20px; box-shadow: 0 12px 35px rgba(16,185,129,0.4); border: none; cursor: pointer;">
+                    🚀 PROGRAMI GİRMEYE BAŞLA
+                </button>
+            </div>
+        {% else %}
+            <!-- Seçim yapılmamışsa -->
+            <div style="text-align:center; padding:6rem 2rem; color:#ffffff; background: rgba(255,255,255,0.02); border-radius: 30px; border: 2px solid rgba(255,255,255,0.05);">
+                <div style="font-size: 5rem; margin-bottom: 25px; opacity: 0.3;">🔎</div>
+                <p style="font-size: 1.4rem; font-weight: 900; color: #ffffff; line-height: 1.5;">Hangi sınıfın programını merak ediyorsun?<br><small style="font-weight: 600; color: #ffffff;">Lütfen yukarıdan sınıf ve şube seçimi yap.</small></p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if session.get('role') == 'class' %}
+<!-- Edit Modal -->
+<div id="schedule-edit-modal" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(15,23,42,0.92); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:9999; padding:20px; backdrop-filter:blur(20px);">
+    <div style="background:#fff; border-radius:35px; padding:50px; width:100%; max-width:1200px; max-height:95vh; overflow-y:auto; box-shadow: 0 50px 100px rgba(0,0,0,0.7); border: 4px solid rgba(59,130,246,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:40px; border-bottom: 4px solid #f1f5f9; padding-bottom: 25px;">
+            <h3 style="font-size:2.2rem; font-weight:1000; color:#1e1b4b; display: flex; align-items: center; gap: 20px;">
+                <span style="background: #3b82f6; color: white; width: 60px; height: 60px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem;">📝</span> Programı Güncelle
+            </h3>
+            <button onclick="document.getElementById('schedule-edit-modal').style.display='none';" style="background:#f1f5f9; border:none; width:55px; height:55px; border-radius:50%; font-size:1.8rem; cursor:pointer; color:#1e293b; display:flex; align-items:center; justify-content:center;">✕</button>
+        </div>
+        <form method="POST" action="{{ url_for('class_dashboard_save_schedule') }}">
+            <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 25px;">
+                {% for day in days %}
+                <div style="background: #fbfcfe; border: 3px solid #eff6ff; padding: 22px; border-radius: 25px;">
+                    <h4 style="text-align:center; color:#1e40af; font-size:1.2rem; margin-bottom:25px; font-weight:1000; border-bottom:5px solid #dbeafe; padding-bottom:15px; letter-spacing: 1px;">{{ day | upper }}</h4>
+                    {% for p in periods %}
+                        <div style="margin-bottom: 18px; position: relative;">
+                            <span style="position: absolute; left: 14px; top: 16px; font-size: 0.85rem; font-weight: 1000; color: #3b82f6;">{{ p }}.</span>
+                            <input type="text" name="subject_{{ day }}_{{ p }}" 
+                                   value="{{ timetable[day][p].subject if timetable and day in timetable and p in timetable[day] else '' }}" 
+                                   placeholder="Ders girin..." 
+                                   style="width:100%; padding:16px 16px 16px 40px; border:3px solid #d1e9ff; border-radius:15px; font-size:1.05rem; font-weight:900; color:#000 !important; background: #f0f7ff; outline:none; transition: all 0.3s;" 
+                                   onfocus="this.style.borderColor='#2563eb'; this.style.background='#fff'; this.style.boxShadow='0 0 0 6px rgba(37,99,235,0.15)'" 
+                                   onblur="this.style.borderColor='#d1e9ff'; this.style.background='#f0f7ff'; this.style.boxShadow='none'" />
+                        </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <div style="margin-top:50px; text-align:right; border-top: 4px solid #f8fafc; padding-top: 35px; display: flex; justify-content: flex-end; gap: 20px;">
+                <button type="button" onclick="document.getElementById('schedule-edit-modal').style.display='none';" class="btn" style="background:#f1f5f9; color:#475569; font-weight:950; padding:20px 45px; border-radius:18px; border:none; cursor:pointer; font-size: 1.1rem;">❌ İPTAL ET</button>
+                <button type="submit" class="btn" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); color:white; font-weight:1000; padding:20px 70px; border-radius:20px; box-shadow: 0 15px 35px rgba(37,99,235,0.35); border:none; cursor:pointer; font-size: 1.3rem; text-transform: uppercase; letter-spacing: 1px;">💾 PROGRAMI YAYINLA</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container" style="margin-bottom: 4rem;">
+    <div style="margin-top: 3rem; margin-bottom: 2rem;">
+        <h2 style="font-size: 2.5rem; font-weight: 950; color:#ffffff; margin: 0;">Veli Bilgilendirme Sistemi</h2>
+        <p style="color: #cbd5e1; font-size: 1.1rem; font-weight: 700;">Öğrenci gelişim ve takip paneli.</p>
+    </div>
+
+    <div class="card" style="border-radius: 30px; background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 60px rgba(0,0,0,0.5);">
+        <div class="card-body" style="padding: 3rem;">
+            
+            <!-- NOT BİLGİLERİ -->
+            <div style="margin-bottom: 4rem;">
+                <h3 style="margin-bottom: 1.5rem; color: #60a5fa; font-weight: 950; font-size: 1.6rem; border-left: 6px solid #2563eb; padding-left: 15px;">📊 Akademik Başarı (Notlar)</h3>
+                <div class="table-responsive">
+                    <table class="table" style="background: rgba(15, 23, 42, 0.3); border-radius: 20px; overflow: hidden;">
+                        <thead>
+                            <tr style="background: rgba(59, 130, 246, 0.2);">
+                                <th style="color: white !important; font-weight: 900; padding: 18px;">Ders Adı</th>
+                                <th style="color: white !important; font-weight: 900; padding: 18px; text-align: center;">1. Sınav</th>
+                                <th style="color: white !important; font-weight: 900; padding: 18px; text-align: center;">2. Sınav</th>
+                                <th style="color: white !important; font-weight: 900; padding: 18px; text-align: center;">Dönem Sonu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if grades %}
+                                {% for g in grades %}
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <td style="padding: 18px;"><strong style="color: white !important; font-weight: 800; font-size: 1.1rem;">{{ g.subject }}</strong></td>
+                                    <td style="padding: 18px; text-align: center; color: #60a5fa; font-weight: 950; font-size: 1.1rem;">{{ g.grade1 if g.grade1 else '-' }}</td>
+                                    <td style="padding: 18px; text-align: center; color: #60a5fa; font-weight: 950; font-size: 1.1rem;">{{ g.grade2 if g.grade2 else '-' }}</td>
+                                    <td style="padding: 18px; text-align: center;">
+                                        <span class="badge" style="background: #2563eb; color: black !important; font-weight: 950; padding: 8px 20px; border-radius: 10px; font-size: 1rem;">{{ g.term_grade if g.term_grade else '-' }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="4" style="text-align: center; color: #94a3b8; font-weight: 700; padding: 3rem;">Henüz not girişi yapılmamıştır.</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- DEVAMSIZLIK -->
+            <div style="margin-bottom: 4rem;">
+                <h3 style="margin-bottom: 1.5rem; color: #f87171; font-weight: 950; font-size: 1.6rem; border-left: 6px solid #ef4444; padding-left: 15px;">📅 Devamsızlık Takibi</h3>
+                <div class="table-responsive">
+                    <table class="table" style="background: rgba(15, 23, 42, 0.3); border-radius: 20px; overflow: hidden;">
+                        <thead>
+                            <tr style="background: rgba(239, 68, 68, 0.15);">
+                                <th style="color: white !important; font-weight: 900; padding: 18px;">Tarih</th>
+                                <th style="color: white !important; font-weight: 900; padding: 18px;">Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if attendances %}
+                                {% for a in attendances %}
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <td style="padding: 18px; color: white !important; font-weight: 800;">{{ a.date.split(' ')[0] }}</td>
+                                    <td style="padding: 18px;">
+                                        <span class="badge" style="background: #ef4444; color: black !important; font-weight: 950; padding: 8px 20px; border-radius: 10px;">{{ a.status | upper }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="2" style="text-align: center; color: #94a3b8; font-weight: 700; padding: 3rem;">Devamsızlık kaydı bulunmamaktadır.</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- MESAJ GÖNDER -->
+            <div>
+                <h3 style="margin-bottom: 1.5rem; color: #34d399; font-weight: 950; font-size: 1.6rem; border-left: 6px solid #10b981; padding-left: 15px;">✉️ İdareye Mesaj Gönder</h3>
+                <form action="{{ url_for('send_message') }}" method="POST" style="padding: 2.5rem; background: rgba(16, 185, 129, 0.1); border-radius: 25px; border: 2px solid rgba(16, 185, 129, 0.3);">
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label style="color: white !important; font-weight: 900; margin-bottom: 8px; display: block;">Konu / Başlık</label>
+                        <input type="text" name="subject" class="form-control" required style="background: rgba(15, 23, 42, 0.6); color: black !important; font-weight: 800; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 12px;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label style="color: white !important; font-weight: 900; margin-bottom: 8px; display: block;">Mesajınız</label>
+                        <textarea name="content" class="form-control" rows="4" required style="background: rgba(15, 23, 42, 0.6); color: black !important; font-weight: 800; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 12px;"></textarea>
+                    </div>
+                    <button type="submit" class="btn" style="background: #10b981; color: black !important; font-weight: 950; font-size: 1.2rem; padding: 18px 40px; border-radius: 15px; width: 100%; transition: 0.3s; cursor: pointer;">🚀 MESAJI İLET</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

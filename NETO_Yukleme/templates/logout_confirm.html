@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% set hide_sidebar = true %}
+{% block standalone %}
+<div class="auth-page" style="min-height: 100vh; display: flex;">
+    <div class="auth-container" style="max-width: 400px; text-align:center;">
+        <h2 style="font-size: 1.5rem; font-weight: 700; color:#111827; margin-bottom: 5px;">Sınıf Hesabı Çıkış</h2>
+        <p style="color: #4b5563; font-size: 0.95rem; font-weight:500; margin-bottom:20px;">Güvenli çıkış için işlem onayı gerekiyor.</p>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('logout') }}">
+            <div class="form-group" style="text-align:left;">
+                <label for="exit_password" style="color:#111827;">Çıkış Şifresi</label>
+                <input type="password" id="exit_password" name="exit_password" class="form-control" placeholder="Şifreyi giriniz" required>
+            </div>
+            
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="submit" class="btn btn-danger" style="flex:1;">Çıkış Yap</button>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary" style="flex:1;">İptal</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

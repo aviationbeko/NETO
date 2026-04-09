@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NETO Portal v4.1 - Ultra Arka Plan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --p-blue: #3b82f6; --s-blue: #1d4ed8; --dark: #020617; }
+        body { font-family: 'Outfit', sans-serif; background: var(--dark); color: #ffffff; overflow-x: hidden; min-height: 100vh; }
+        
+        /* ULTRA GELİŞMİŞ ARKA PLAN */
+        .bg-animated {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -10;
+            background: #020617; overflow: hidden;
+        }
+        .bg-blob {
+            position: absolute; border-radius: 50%;
+            filter: blur(120px); animation: moveBlob 20s infinite alternate ease-in-out; opacity: 0.8;
+        }
+        .bg-blob-1 { width: 900px; height: 900px; top: -300px; left: -300px; background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, transparent 70%); }
+        .bg-blob-2 { width: 800px; height: 800px; bottom: -200px; right: -200px; background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, transparent 70%); animation-delay: -5s; }
+        .bg-blob-3 { width: 600px; height: 600px; top: 40%; left: 30%; background: radial-gradient(circle, rgba(96, 165, 250, 0.15) 0%, transparent 70%); animation-duration: 30s; }
+        .bg-blob-4 { width: 500px; height: 500px; top: 10%; right: 10%; background: radial-gradient(circle, rgba(29, 78, 216, 0.2) 0%, transparent 70%); animation-duration: 35s; animation-delay: -10s; }
+        
+        /* Floating Particles / Stars */
+        .particles { position: absolute; inset: 0; pointer-events: none; }
+        .particle { position: absolute; background: white; border-radius: 50%; opacity: 0.5; animation: float 10s infinite linear; }
+        
+        @keyframes moveBlob {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            50% { transform: translate(15vw, 15vh) scale(1.1) rotate(180deg); }
+            100% { transform: translate(-10vw, 10vh) scale(0.9) rotate(360deg); }
+        }
+        @keyframes float {
+            0% { transform: translateY(105vh) scale(0); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-5vh) scale(1.2); opacity: 0; }
+        }
+
+        .digital-lines {
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(59, 130, 246, 0.05) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(59, 130, 246, 0.05) 1.5px, transparent 1.5px);
+            background-size: 50px 50px; opacity: 0.6;
+        }
+
+        /* GLASS & PREMIUM EFFECTS */
+        .glass { background: rgba(10, 15, 25, 0.9) !important; backdrop-filter: blur(40px); border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 10px 50px rgba(0, 0, 0, 0.8); }
+        .glass-hover:hover { background: rgba(30, 41, 59, 0.95); border-color: rgba(59, 130, 246, 0.6); transform: translateY(-8px); transition: all 0.4s ease; }
+        
+        .blue-gradient-text { background: linear-gradient(to right, #ffffff, #60a5fa); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font-weight: 950; }
+        
+        /* BUTONLAR VE KUTUCUKLAR SİYAH OLSUN (Kullanıcı Talebi) */
+        .btn-premium { background: #000000 !important; border: 2px solid #2563eb; border-radius: 20px; font-weight: 900; transition: all 0.4s; position: relative; overflow: hidden; color: #ffffff !important; }
+        .btn-premium:hover { transform: scale(1.03); box-shadow: 0 0 40px rgba(37, 99, 235, 0.5); background: #111827 !important; }
+        
+        /* INPUTLAR SİYAH ARKA PLAN - BEYAZ YAZI */
+        input, select, textarea { background: #000000 !important; color: #ffffff !important; border: 2px solid rgba(59, 130, 246, 0.3) !important; }
+        input::placeholder { color: rgba(255,255,255,0.4) !important; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeInUp 0.6s ease-out; }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+        .schedule-grid { display: grid; grid-template-columns: 120px repeat(5, 1fr); gap: 12px; }
+        .schedule-cell { background: rgba(30, 41, 59, 0.6); padding: 20px 10px; border-radius: 16px; font-size: 0.9rem; text-align: center; border: 1px solid rgba(255,255,255,0.03); color: #ffffff; }
+        .cell-header { font-weight: 900; background: rgba(59, 130, 246, 0.3); color: #ffffff; text-transform: uppercase; letter-spacing: 3px; border: 1px solid rgba(59, 130, 246, 0.4); }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen text-white">
+    <div class="bg-animated">
+        <div class="digital-lines"></div>
+        <div class="bg-blob bg-blob-1"></div>
+        <div class="bg-blob bg-blob-2"></div>
+        <div class="bg-blob bg-blob-3"></div>
+        <div class="bg-blob bg-blob-4"></div>
+        <div class="particles" id="particle-container"></div>
+    </div>
+
+    <div id="loader" class="fixed inset-0 z-[1000] glass flex flex-col items-center justify-center">
+        <div class="w-20 h-20 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-blue-400 font-black tracking-widest mt-8 animate-pulse uppercase">SİSTEM YÜKLENİYOR...</p>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="view-login" class="min-h-screen flex items-center justify-center p-6">
+        <div class="glass w-full max-w-md p-14 rounded-[3.5rem] animate__animated animate__fadeInDown shadow-2xl relative">
+            <div class="text-center mb-12">
+                <div class="w-20 h-20 bg-blue-600 rounded-3xl mx-auto flex items-center justify-center mb-6 shadow-2xl shadow-blue-500/30">
+                    <i data-lucide="shield" class="text-white w-10 h-10 fill-white"></i>
+                </div>
+                <h1 class="text-4xl font-black text-white tracking-tighter">NETO PORTAL</h1>
+                <p class="text-blue-400/80 font-bold mt-2 uppercase tracking-widest text-[10px]">LGS 2026 Yönetim Merkezi</p>
+            </div>
+            <form id="login-form" class="space-y-6">
+                <input type="text" id="username" required class="w-full rounded-2xl px-6 py-5 outline-none focus:border-blue-500 font-medium" placeholder="Kullanıcı Adı">
+                <input type="password" id="password" required class="w-full rounded-2xl px-6 py-5 outline-none focus:border-blue-500 font-medium" placeholder="Güvenlik Kodu">
+                <button type="submit" class="w-full btn-premium py-6 text-xl tracking-tighter uppercase mt-4">SİSTEME GİRİŞ YAP</button>
+                <div id="login-error" class="text-red-400 text-center font-black text-xs hidden">Lütfen bilgileri kontrol edin!</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP Area (Buradaki her şey koyu olacak) -->
+    <div id="app-structure" class="hidden min-h-screen flex flex-col lg:flex-row">
+        <aside class="lg:w-80 glass m-6 rounded-[3rem] p-8 flex flex-col justify-between border-blue-500/10">
+            <div>
+                <div class="flex items-center space-x-4 mb-14 px-2">
+                    <div class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg"><i data-lucide="terminal" class="text-white w-7 h-7"></i></div>
+                    <span class="font-black text-2xl tracking-tighter text-white underline decoration-blue-500 decoration-4">NETO</span>
+                </div>
+                <nav class="space-y-3">
+                    <button data-target="home" class="w-full flex items-center space-x-4 px-6 py-5 rounded-2xl font-black text-slate-400 hover:text-white transition-all"><i data-lucide="home"></i><span>Dashboard</span></button>
+                    <button data-target="schedule" class="w-full flex items-center space-x-4 px-6 py-5 rounded-2xl font-black text-slate-400 hover:text-white transition-all"><i data-lucide="calendar"></i><span>Program</span></button>
+                </nav>
+            </div>
+            <div class="pt-8 border-t border-white/5 text-center">
+                <div id="user-avatar" class="w-16 h-16 rounded-3xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center font-black text-2xl mx-auto mb-4 shadow-xl shadow-blue-600/30">--</div>
+                <button onclick="logout()" class="btn-premium text-white font-black flex items-center justify-center gap-2 w-full p-4 rounded-2xl"><i data-lucide="power"></i> ÇIKIŞ YAP</button>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-8 lg:p-12 overflow-y-auto">
+            <!-- HOME -->
+            <section id="view-home" class="tab-content active space-y-12">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                    <h2 class="text-5xl font-black text-white tracking-tighter">Hoş Geldiniz, <span id="welcome-name" class="blue-gradient-text">...</span></h2>
+                </div>
+
+                <!-- ALARMLAR VE KUTULAR ARTIK KOYU -->
+                <div id="alert-missing-schedule" class="hidden p-12 rounded-[4rem] glass border-2 border-blue-500/20 bg-black/40 flex flex-col md:flex-row items-center gap-12">
+                    <div class="text-8xl">📅</div>
+                    <div class="flex-1 text-center md:text-left">
+                        <h4 class="text-3xl font-black text-white mb-4">PROGRAM EKSİKLİĞİ!</h4>
+                        <p class="text-blue-200 text-2xl font-medium">Lütfen ders programınızı giriniz.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="home-announcements"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Particles logic...
+        const pContainer = document.getElementById('particle-container');
+        for(let i=0; i<40; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.width = p.style.height = (Math.random() * 4 + 1) + 'px';
+            p.style.animationDelay = (Math.random() * 10) + 's';
+            p.style.animationDuration = (Math.random() * 12 + 8) + 's';
+            pContainer.appendChild(p);
+        }
+
+        let currentUser = null;
+        async function apiFetch(path, options = {}) {
+            const h = { 'Content-Type': 'application/json' };
+            if (currentUser) { h['X-User'] = currentUser.username; h['X-Pass'] = currentUser.password; }
+            const res = await fetch(path, { ...options, headers: h });
+            return res.json();
+        }
+
+        window.onload = () => {
+            const s = localStorage.getItem('neto_user');
+            if (s) { currentUser = JSON.parse(s); startApp(); }
+            else { document.getElementById('loader').classList.add('hidden'); }
+            lucide.createIcons();
+        };
+
+        document.getElementById('login-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await apiFetch('/api/login', { method:'POST', body: JSON.stringify({username:document.getElementById('username').value, password:document.getElementById('password').value})});
+            if(res.ok) { currentUser = res.user; localStorage.setItem('neto_user', JSON.stringify(currentUser)); startApp(); }
+            else { document.getElementById('login-error').classList.remove('hidden'); }
+        };
+
+        async function startApp() {
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('app-structure').classList.remove('hidden');
+            document.getElementById('welcome-name').innerText = currentUser.username;
+            document.getElementById('user-avatar').innerText = currentUser.username.substring(0,2).toUpperCase();
+            document.getElementById('loader').classList.add('hidden');
+            loadAnnouncements();
+        }
+
+        async function loadAnnouncements() {
+            const res = await apiFetch('/api/announcements');
+            document.getElementById('home-announcements').innerHTML = res.data.map(ann => `<div class="glass p-8 rounded-[3rem] glass-hover"><h4 class="text-xl font-bold text-white mb-4 line-clamp-1">${ann.title}</h4><p class="text-slate-400 text-sm line-clamp-3">${ann.content}</p></div>`).join('');
+            lucide.createIcons();
+        }
+
+        function logout() { localStorage.removeItem('neto_user'); window.location.reload(); }
+    </script>
+</body>
+</html>
