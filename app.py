@@ -9,7 +9,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
-DB_NAME = 'gaziantep_neto.db'
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gaziantep_neto.db')
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'}
 SESSION_INSTANCE_ID = str(uuid.uuid4())
 
@@ -28,6 +28,7 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max
 UPLOAD_FOLDER = os.path.join(resource_path('static'), 'uploads')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
+
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
@@ -40,7 +41,7 @@ def get_db():
         return conn
     else:
         # SQLite (Local)
-        conn = sqlite3.connect(DB_NAME)
+        conn = sqlite3.connect(DB_PATH, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -56,21 +57,27 @@ def db_query(conn, query, params=(), one=False):
         if 'INSERT OR IGNORE' in q:
             q = q.replace('INSERT OR IGNORE', 'INSERT') + ' ON CONFLICT DO NOTHING'
 
-    if is_pg:
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(q, params)
-        if q.strip().upper().startswith('SELECT'):
-            res = cur.fetchall()
+    try:
+        if is_pg:
+            cur = conn.cursor(cursor_factory=RealDictCursor)
+            cur.execute(q, params)
+            if q.strip().upper().startswith('SELECT'):
+                res = cur.fetchall()
+                cur.close()
+                return (res[0] if res else None) if one else res
             cur.close()
-            return (res[0] if res else None) if one else res
-        cur.close()
-        return None
-    else:
-        cur = conn.execute(q, params)
-        if q.strip().upper().startswith('SELECT'):
-            res = cur.fetchall()
-            return (res[0] if res else None) if one else res
-        return None
+            return None
+        else:
+            cur = conn.execute(q, params)
+            if q.strip().upper().startswith('SELECT'):
+                res = cur.fetchall()
+                return (res[0] if res else None) if one else res
+            conn.commit()
+            return None
+    except Exception as e:
+        print(f"DB Error ({q}):", e)
+        if not is_pg: conn.rollback()
+        raise e
 
 @app.before_request
 def enforce_session_lifetime():
@@ -125,13 +132,17 @@ def api_auth():
 @app.route('/api/announcements', methods=['GET','POST','OPTIONS'])
 def api_announcements():
     if request.method == 'OPTIONS': return jsonify({}), 200
-    if not api_auth(): return jsonify({'ok': False, 'error': 'Yetkisiz'}), 401
-    conn = get_db()
     if request.method == 'POST':
+        if not api_auth(): return jsonify({'ok': False, 'error': 'Yetkisiz'}), 401
         d = request.get_json()
-        db_query(conn, 'INSERT INTO announcements (title, content, date) VALUES (?,?, CURRENT_TIMESTAMP)', (d['title'], d['content']))
-        conn.close()
-        return jsonify({'ok': True})
+        conn = get_db()
+        try:
+            db_query(conn, 'INSERT INTO announcements (title, content, date) VALUES (?,?, CURRENT_TIMESTAMP)', (d['title'], d['content']))
+            return jsonify({'ok': True})
+        except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+        finally: conn.close()
+    
+    conn = get_db()
     rows = db_query(conn, 'SELECT * FROM announcements ORDER BY date DESC LIMIT 20')
     conn.close()
     return jsonify({'data': [dict(r) for r in rows]})
@@ -141,36 +152,47 @@ def api_del_ann(ann_id):
     if request.method == 'OPTIONS': return jsonify({}), 200
     if not api_auth(): return jsonify({'ok': False}), 401
     conn = get_db()
-    db_query(conn, 'DELETE FROM announcements WHERE id=?', (ann_id,))
-    conn.close()
-    return jsonify({'ok': True})
+    try:
+        db_query(conn, 'DELETE FROM announcements WHERE id=?', (ann_id,))
+        return jsonify({'ok': True})
+    except Exception as e: 
+        print(f"ANNOUNCEMENT DELETE ERROR: {e}")
+        return jsonify({'ok': False, 'error': str(e)})
+    finally: conn.close()
 
 @app.route('/api/users', methods=['GET','POST','OPTIONS'])
 def api_users():
     if request.method == 'OPTIONS': return jsonify({}), 200
     user = api_auth()
-    if not user: return jsonify({'ok': False}), 401
+    if not user: return jsonify({'ok': False, 'error': 'Yetkisiz erişim'}), 401
     conn = get_db()
-    if request.method == 'POST':
-        d = request.get_json()
-        ph = generate_password_hash(d['password'])
-        db_query(conn, 'INSERT INTO users (username, password_hash, role, grade, branch) VALUES (?,?,?,?,?)',
-                     (d['username'], ph, d['role'], d.get('grade') or None, d.get('branch') or None))
-        conn.close()
-        return jsonify({'ok': True})
-    rows = db_query(conn, "SELECT id, username, role, grade, branch FROM users WHERE username != 'netoadmin' ORDER BY role, username")
-    conn.close()
-    return jsonify({'data': [dict(r) for r in rows]})
+    try:
+        if request.method == 'POST':
+            d = request.get_json()
+            if not d.get('username') or not d.get('password'):
+                 return jsonify({'ok': False, 'error': 'Kullanıcı adı ve parola zorunludur.'}), 400
+            ph = generate_password_hash(d['password'])
+            db_query(conn, 'INSERT INTO users (username, password_hash, role, grade, branch) VALUES (?,?,?,?,?)',
+                         (d['username'], ph, d['role'], d.get('grade') or None, d.get('branch') or None))
+            return jsonify({'ok': True})
+        
+        rows = db_query(conn, "SELECT id, username, role, grade, branch FROM users WHERE username != 'netoadmin' ORDER BY role, username")
+        return jsonify({'data': [dict(r) for r in rows]})
+    except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+    finally: conn.close()
 
 @app.route('/api/users/<int:uid>', methods=['DELETE','OPTIONS'])
 def api_del_user(uid):
     if request.method == 'OPTIONS': return jsonify({}), 200
-    user = api_auth()
-    if not user: return jsonify({'ok': False}), 401
+    if not api_auth(): return jsonify({'ok': False}), 401
     conn = get_db()
-    db_query(conn, 'DELETE FROM users WHERE id=?', (uid,))
-    conn.close()
-    return jsonify({'ok': True})
+    try:
+        db_query(conn, 'DELETE FROM users WHERE id=?', (uid,))
+        return jsonify({'ok': True})
+    except Exception as e:
+        print(f"USER DELETE ERROR: {e}")
+        return jsonify({'ok': False, 'error': str(e)})
+    finally: conn.close()
 
 @app.route('/api/culture', methods=['GET','POST','OPTIONS'])
 def api_culture():
@@ -196,19 +218,40 @@ def api_classes():
     conn.close()
     return jsonify({'data': [r['grade']+'/'+r['branch'] for r in rows if r['grade'] and r['branch']]})
 
-@app.route('/api/teachers', methods=['GET','OPTIONS'])
+@app.route('/api/teachers', methods=['GET','POST','OPTIONS'])
 def api_teachers():
     if request.method == 'OPTIONS': return jsonify({}), 200
-    if not api_auth(): return jsonify({'ok': False}), 401
+    if request.method == 'POST':
+        if not api_auth(): return jsonify({'ok': False}), 401
+        d = request.get_json()
+        conn = get_db()
+        try:
+            prio = 3
+            if 'Müdür Yardımcısı' in d['subject']: prio = 2
+            if 'Okul Müdürü' in d['subject']: prio = 1
+            db_query(conn, 'INSERT INTO teachers (name, subject, priority) VALUES (?,?,?)', (d['name'], d['subject'], prio))
+            return jsonify({'ok': True})
+        except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+        finally: conn.close()
+        
     conn = get_db()
-    rows = db_query(conn, 'SELECT * FROM teachers ORDER BY name')
+    rows = db_query(conn, 'SELECT * FROM teachers ORDER BY priority ASC, name ASC')
     conn.close()
     return jsonify({'data': [dict(r) for r in rows]})
 
-@app.route('/api/exams', methods=['GET','OPTIONS'])
+@app.route('/api/exams', methods=['GET','POST','OPTIONS'])
 def api_exams():
     if request.method == 'OPTIONS': return jsonify({}), 200
-    if not api_auth(): return jsonify({'ok': False}), 401
+    if request.method == 'POST':
+        if not api_auth(): return jsonify({'ok': False}), 401
+        d = request.get_json()
+        conn = get_db()
+        try:
+            db_query(conn, 'INSERT INTO exams (title, date) VALUES (?,?)', (d['title'], d['date']))
+            return jsonify({'ok': True})
+        except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+        finally: conn.close()
+    
     conn = get_db()
     rows = db_query(conn, 'SELECT * FROM exams ORDER BY date DESC')
     conn.close()
@@ -221,9 +264,9 @@ def api_exam_keys():
     exam_id = request.args.get('exam_id')
     conn = get_db()
     if exam_id:
-        rows = db_query(conn, 'SELECT * FROM exam_keys WHERE exam_id=? ORDER BY title', (exam_id,))
+        rows = db_query(conn, 'SELECT k.*, e.title as exam_title FROM exam_keys k LEFT JOIN exams e ON k.exam_id = e.id WHERE k.exam_id=? ORDER BY k.title', (exam_id,))
     else:
-        rows = db_query(conn, 'SELECT * FROM exam_keys ORDER BY title')
+        rows = db_query(conn, 'SELECT k.*, e.title as exam_title FROM exam_keys k LEFT JOIN exams e ON k.exam_id = e.id ORDER BY k.title')
     conn.close()
     return jsonify({'data': [dict(r) for r in rows]})
 
@@ -317,47 +360,23 @@ def api_get_schedule():
     return jsonify({'data': [dict(r) for r in rows]})
 
 
-@app.route('/api/announcements/add', methods=['POST','OPTIONS'])
-def api_add_announcement_new():
-    if request.method == 'OPTIONS': return jsonify({}), 200
-    if not api_auth(): return jsonify({'ok': False}), 401
-    d = request.get_json()
-    conn = get_db()
-    db_query(conn, 'INSERT INTO announcements (title, content, date) VALUES (?,?, CURRENT_TIMESTAMP)', (d['title'], d['content']))
-    conn.close()
-    return jsonify({'ok': True})
-
-@app.route('/api/exams/add', methods=['POST','OPTIONS'])
-def api_add_exam_new():
-    if request.method == 'OPTIONS': return jsonify({}), 200
-    if not api_auth(): return jsonify({'ok': False}), 401
-    d = request.get_json()
-    conn = get_db()
-    db_query(conn, 'INSERT INTO exams (title, date) VALUES (?,?)', (d['title'], d['date']))
-    conn.close()
-    return jsonify({'ok': True})
-
-@app.route('/api/teachers/add', methods=['POST','OPTIONS'])
-def api_add_teacher_new():
-    if request.method == 'OPTIONS': return jsonify({}), 200
-    if not api_auth(): return jsonify({'ok': False}), 401
-    d = request.get_json()
-    conn = get_db()
-    db_query(conn, 'INSERT INTO teachers (name, subject) VALUES (?,?)', (d['name'], d['subject']))
-    conn.close()
-    return jsonify({'ok': True})
+# Shadow endpoints cleared
 
 @app.route('/api/users/add', methods=['POST','OPTIONS'])
 def api_add_user():
     if request.method == 'OPTIONS': return jsonify({}), 200
-    if not api_auth(): return jsonify({'ok': False}), 401
+    if not api_auth(): return jsonify({'ok': False, 'error': 'Yetkisiz'}), 401
     d = request.get_json()
-    ph = generate_password_hash(d['password'])
+    if not d.get('username') or not d.get('password'):
+        return jsonify({'ok': False, 'error': 'Kullanıcı adı ve parola zorunludur.'}), 400
     conn = get_db()
-    db_query(conn, 'INSERT INTO users (username, password_hash, role, grade, branch) VALUES (?,?,?,?,?)',
-                 (d['username'], ph, d['role'], d.get('grade'), d.get('branch')))
-    conn.close()
-    return jsonify({'ok': True})
+    try:
+        ph = generate_password_hash(d['password'])
+        db_query(conn, 'INSERT INTO users (username, password_hash, role, grade, branch) VALUES (?,?,?,?,?)',
+                     (d['username'], ph, d['role'], d.get('grade'), d.get('branch')))
+        return jsonify({'ok': True})
+    except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+    finally: conn.close()
 
 @app.route('/api/users/update/<int:uid>', methods=['POST','OPTIONS'])
 def api_update_user(uid):
@@ -380,11 +399,28 @@ def api_update_user(uid):
 @app.route('/api/teachers/<int:tid>', methods=['DELETE','OPTIONS'])
 def api_del_teacher(tid):
     if request.method == 'OPTIONS': return jsonify({}), 200
-    if not api_auth(): return jsonify({'ok': False}), 401
+    if not api_auth(): return jsonify({'ok': False, 'error': 'Yetkisiz'}), 401
     conn = get_db()
-    db_query(conn, 'DELETE FROM teachers WHERE id=?', (tid,))
-    conn.close()
-    return jsonify({'ok': True})
+    try:
+        db_query(conn, 'DELETE FROM teachers WHERE id=?', (tid,))
+        return jsonify({'ok': True})
+    except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+    finally: conn.close()
+
+@app.route('/api/teachers/update/<int:tid>', methods=['POST','OPTIONS'])
+def api_update_teacher(tid):
+    if request.method == 'OPTIONS': return jsonify({}), 200
+    if not api_auth(): return jsonify({'ok': False}), 401
+    d = request.get_json()
+    conn = get_db()
+    try:
+        priority = 3
+        if 'Müdür Yardımcısı' in d['subject']: priority = 2
+        if 'Okul Müdürü' in d['subject']: priority = 1
+        db_query(conn, 'UPDATE teachers SET name=?, subject=?, priority=? WHERE id=?', (d['name'], d['subject'], priority, tid))
+        return jsonify({'ok': True})
+    except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+    finally: conn.close()
 
 @app.route('/api/exams/<int:eid>', methods=['DELETE','OPTIONS'])
 def api_del_exam(eid):
@@ -400,9 +436,44 @@ def api_del_exam_key(kid):
     if request.method == 'OPTIONS': return jsonify({}), 200
     if not api_auth(): return jsonify({'ok': False}), 401
     conn = get_db()
-    db_query(conn, 'DELETE FROM exam_keys WHERE id=?', (kid,))
-    conn.close()
-    return jsonify({'ok': True})
+    try:
+        # Fotoğrafı da sil
+        key_row = db_query(conn, 'SELECT image_filename FROM exam_keys WHERE id = ?', (kid,), one=True)
+        if key_row and key_row['image_filename']:
+            img_path = os.path.join(UPLOAD_FOLDER, key_row['image_filename'])
+            if os.path.exists(img_path):
+                try: os.remove(img_path)
+                except: pass
+        db_query(conn, 'DELETE FROM exam_keys WHERE id=?', (kid,))
+        return jsonify({'ok': True})
+    except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+    finally: conn.close()
+
+@app.route('/api/exam_keys_multipart', methods=['POST','OPTIONS'])
+def api_add_exam_key_multipart():
+    if request.method == 'OPTIONS': return jsonify({}), 200
+    if not api_auth(): return jsonify({'ok': False}), 401
+    
+    eid = request.form.get('exam_id')
+    title = request.form.get('title')
+    text_content = request.form.get('text_content')
+    
+    image_filename = None
+    if 'image' in request.files:
+        file = request.files['image']
+        if file and file.filename and allowed_file(file.filename):
+            ext = file.filename.rsplit('.', 1)[1].lower()
+            image_filename = f"{uuid.uuid4().hex}.{ext}"
+            file.save(os.path.join(UPLOAD_FOLDER, image_filename))
+            
+    conn = get_db()
+    try:
+        db_query(conn, 'INSERT INTO exam_keys (exam_id, title, text_content, image_filename) VALUES (?,?,?,?)',
+                     (eid, title, text_content or None, image_filename))
+        return jsonify({'ok': True})
+    except Exception as e: return jsonify({'ok': False, 'error': str(e)})
+    finally: conn.close()
+
 
 
 
@@ -521,7 +592,7 @@ def exam_keys():
 @app.route('/teachers')
 def teachers():
     conn = get_db()
-    teacher_list = conn.execute('SELECT * FROM teachers ORDER BY name').fetchall()
+    teacher_list = conn.execute('SELECT * FROM teachers ORDER BY priority ASC, name ASC').fetchall()
     conn.close()
     return render_template('teachers.html', teachers=teacher_list)
 
@@ -618,7 +689,7 @@ def admin_dashboard():
         exams = db_query(conn, 'SELECT * FROM exams ORDER BY date ASC')
         exam_keys = db_query(conn, 'SELECT k.*, e.title as exam_title FROM exam_keys k JOIN exams e ON k.exam_id = e.id ORDER BY e.date DESC')
         schedules = db_query(conn, 'SELECT * FROM schedules ORDER BY grade, branch, day, period')
-        teacher_list = db_query(conn, 'SELECT * FROM teachers ORDER BY name')
+        teacher_list = db_query(conn, 'SELECT * FROM teachers ORDER BY priority ASC, name ASC')
         
         settings_rows = db_query(conn, 'SELECT * FROM global_settings')
         settings = {r['key']: r['value'] for r in settings_rows}
@@ -712,8 +783,13 @@ def admin_action():
             db_query(conn, 'DELETE FROM schedules WHERE id = ?', (request.form['id'],))
             
         elif action == 'add_teacher':
-            db_query(conn, 'INSERT INTO teachers (name, subject) VALUES (?, ?)', 
-                         (request.form['name'], request.form['subject']))
+            name = request.form['name']
+            subject = request.form['subject']
+            priority = 3
+            if 'Müdür Yardımcısı' in subject: priority = 2
+            if 'Okul Müdürü' in subject: priority = 1
+            db_query(conn, 'INSERT INTO teachers (name, subject, priority) VALUES (?, ?, ?)', 
+                         (name, subject, priority))
         elif action == 'delete_teacher':
             db_query(conn, 'DELETE FROM teachers WHERE id = ?', (request.form['id'],))
             
@@ -777,7 +853,7 @@ if __name__ == '__main__':
         is_pg = hasattr(conn, 'cursor_factory')
         schema = '''
         CREATE TABLE IF NOT EXISTS users (
-            id SERIAL PRIMARY KEY if NOT EXISTS id,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE,
             password_hash TEXT,
             role TEXT,
@@ -785,30 +861,31 @@ if __name__ == '__main__':
             branch TEXT
         );
         CREATE TABLE IF NOT EXISTS announcements (
-            id SERIAL PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT,
             content TEXT,
-            date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            date DATETIME DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE IF NOT EXISTS exams (
-            id SERIAL PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT,
             date TEXT
         );
         CREATE TABLE IF NOT EXISTS exam_keys (
-            id SERIAL PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             exam_id INTEGER,
             title TEXT,
             text_content TEXT,
             image_filename TEXT
         );
         CREATE TABLE IF NOT EXISTS teachers (
-            id SERIAL PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT,
-            subject TEXT
+            subject TEXT,
+            priority INTEGER DEFAULT 3
         );
         CREATE TABLE IF NOT EXISTS schedules (
-            id SERIAL PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             grade TEXT,
             branch TEXT,
             day TEXT,
@@ -820,35 +897,119 @@ if __name__ == '__main__':
             key TEXT PRIMARY KEY,
             value TEXT
         );
-        CREATE TABLE IF NOT EXISTS schedule_metadata (
-            grade TEXT,
-            branch TEXT,
-            last_update TEXT,
-            PRIMARY KEY (grade, branch)
-        );
         '''
         if is_pg:
-            # PG specific schema fixes
-            schema = schema.replace('SERIAL PRIMARY KEY if NOT EXISTS id', 'SERIAL PRIMARY KEY')
-            schema = schema.replace('INTEGER', 'INT')
+            # PostgreSQL syntax adjustments
+            schema = schema.replace('INTEGER PRIMARY KEY AUTOINCREMENT', 'SERIAL PRIMARY KEY')
             cur = conn.cursor()
             cur.execute(schema)
             cur.close()
         else:
-            conn.executescript(schema.replace('SERIAL PRIMARY KEY if NOT EXISTS id', 'INTEGER PRIMARY KEY AUTOINCREMENT').replace('SERIAL PRIMARY KEY', 'INTEGER PRIMARY KEY AUTOINCREMENT').replace('TIMESTAMP', 'DATETIME'))
+            conn.executescript(schema)
 
         for k, v in [('class_of_the_week', ''), ('honor_board', ''), ('flash_message', ''), ('flash_active', '0')]:
             db_query(conn, 'INSERT OR IGNORE INTO global_settings (key, value) VALUES (?, ?)', (k, v))
         
-        # Alter columns if sqlite
+        # Alter columns if sqlite (Self-healing for existing DBs)
         if not is_pg:
-            try: conn.execute("ALTER TABLE users ADD COLUMN grade TEXT")
-            except: pass
-            try: conn.execute("ALTER TABLE users ADD COLUMN branch TEXT")
-            except: pass
-            try: conn.execute("ALTER TABLE exam_keys ADD COLUMN image_filename TEXT")
-            except: pass
-        
+            for table, col in [('users','grade'), ('users','branch'), ('exam_keys','image_filename'), ('teachers','priority')]:
+                try: conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT" if col != 'priority' else f"ALTER TABLE {table} ADD COLUMN {col} INTEGER DEFAULT 3")
+                except: pass
+
+        # KADRO SEEDING (ZORUNLU GÜNCELLEME)
+        if True: # Kadroyu her zaman tazele (Yeni liste ve rütbeler için)
+            db_query(conn, "DELETE FROM teachers")
+            new_teachers = [
+                ("Orhan USTA", "Okul Müdürü / Baş Öğretmen / Fen Bilimleri Öğretmeni", 1),
+                ("Mevlüde SEVLÜ", "Müdür Yardımcısı / Matematik Öğretmeni", 2),
+                ("Alİ YILMAZ", "Müdür Yardımcısı / Din Kültürü ve Ahlak Bilgisi Öğretmeni", 2),
+                ("Kemal AKTAŞ", "Müdür Yardımcısı / Matematik Öğretmeni", 2),
+                ("Yasir Sinan İŞLER", "Rehber Öğretmen", 3),
+                ("Özge KÜÇÜKŞAHİN", "Rehber Öğretmen", 3),
+                ("Şeyma KONUK", "Rehber Öğretmen", 3),
+                ("Necati YILDIZ", "Türkçe Öğretmeni", 3),
+                ("Fatma AKÇAY", "Türkçe Öğretmeni", 3),
+                ("Nimet ÇELİK", "Türkçe Öğretmeni", 3),
+                ("İbrahim HAYVE", "Türkçe Öğretmeni", 3),
+                ("Hüseyin Gazi YORULMAZ", "Türkçe Öğretmeni", 3),
+                ("Özgür AYDIN", "Türkçe Öğretmeni", 3),
+                ("Hasan YILDIZ", "Türkçe Öğretmeni", 3),
+                ("Ahmet KAYA", "Türkçe Öğretmeni", 3),
+                ("Asiye ALTAY CANSIZ", "Türkçe Öğretmeni", 3),
+                ("Sibel ULUFER", "Matematik Öğretmeni", 3),
+                ("Emre ŞİMŞEK", "Matematik Öğretmeni", 3),
+                ("Ülkü CİNKARA", "Matematik Öğretmeni", 3),
+                ("Ali AYDIN", "Matematik Öğretmeni", 3),
+                ("Muhammet Serhat KETE", "Matematik Öğretmeni", 3),
+                ("Ferhat KARTAL", "Matematik Öğretmeni", 3),
+                ("Halil ÖZCAN", "Matematik Öğretmeni", 3),
+                ("Haydar GÖKSU", "Matematik Öğretmeni", 3),
+                ("Seher GÜNASLAN", "Matematik Öğretmeni", 3),
+                ("Eşe ÖZPINAR", "Matematik Öğretmeni", 3),
+                ("Mihriban GÜRLER", "Matematik Öğretmeni", 3),
+                ("Nimet KİRAZ", "Matematik Öğretmeni", 3),
+                ("Ebubekir DOĞAN", "Matematik Öğretmeni", 3),
+                ("Hasan GÜNEŞ", "Fen Bilimleri Öğretmeni", 3),
+                ("Filiz GÜN", "Fen Bilimleri Öğretmeni", 3),
+                ("Filiz AKBAHT PARLAKÇI", "Fen Bilimleri Öğretmeni", 3),
+                ("Demet İZGİL", "Fen Bilimleri Öğretmeni", 3),
+                ("Mehmet BORU", "Fen Bilimleri Öğretmeni", 3),
+                ("Mine KÜÇÜKGÜNDÜZ", "Fen Bilimleri Öğretmeni", 3),
+                ("Zeynep CAN", "Fen Bilimleri Öğretmeni", 3),
+                ("Ebru SOYLU", "Fen Bilimleri Öğretmeni", 3),
+                ("Aysel ATALAR", "Fen Bilimleri Öğretmeni", 3),
+                ("Fatma GÜZEL", "Fen Bilimleri Öğretmeni", 3),
+                ("Bahar GÖKHAN", "Fen Bilimleri Öğretmeni", 3),
+                ("Adem TURAN", "Baş Öğretmen / Sosyal Bilgiler Öğretmeni", 3),
+                ("Fatih TAŞTEKİN", "Sosyal Bilgiler Öğretmeni", 3),
+                ("Hatice AKÇAY", "Sosyal Bilgiler Öğretmeni", 3),
+                ("Aydın ŞAHİN", "Sosyal Bilgiler Öğretmeni", 3),
+                ("Fatih GÜNEŞ", "Sosyal Bilgiler Öğretmeni", 3),
+                ("Feriz ŞAHİN", "Sosyal Bilgiler Öğretmeni", 3),
+                ("Seniha ŞAMLI", "Sosyal Bilgiler Öğretmeni", 3),
+                ("Mehmet TAŞ", "Din Kültürü ve Ahlak Bilgisi Öğretmeni", 3),
+                ("Elif Tuğba YILDIRIM", "Din Kültürü ve Ahlak Bilgisi Öğretmeni", 3),
+                ("Sadullah ZENGİN", "Din Kültürü ve Ahlak Bilgisi Öğretmeni", 3),
+                ("Melek COŞKUN", "Din Kültürü ve Ahlak Bilgisi Öğretmeni", 3),
+                ("Zuhal ÖZDEMİR", "Din Kültürü ve Ahlak Bilgisi Öğretmeni", 3),
+                ("Meltem KAZANASMAZ", "İngilizce Öğretmeni", 3),
+                ("Sevgi ÖZGÜLER", "İngilizce Öğretmeni", 3),
+                ("Ferhat Celal DARÇIN", "İngilizce Öğretmeni", 3),
+                ("Zeliha İŞİK GENÇ", "İngilizce Öğretmeni", 3),
+                ("Ali DAĞDEVİREN", "İngilizce Öğretmeni", 3),
+                ("Levent ÇETİN", "İngilizce Öğretmeni", 3),
+                ("Sergül SUBAŞI", "İngilizce Öğretmeni", 3),
+                ("Sevgi SEKİN", "İngilizce Öğretmeni", 3),
+                ("Alparslan Osman BİLGİÇ", "İngilizce Öğretmeni", 3),
+                ("Selin ÇELİK KONUKOĞLU", "İngilizce Öğretmeni", 3),
+                ("Fatma ÇAKMAK", "İngilizce Öğretmeni", 3),
+                ("Burak ÇİĞDEM", "İngilizce Öğretmeni", 3),
+                ("Saliha GÜLER", "İngilizce Öğretmeni", 3),
+                ("Merve KİLCİ", "İngilizce Öğretmeni", 3),
+                ("Songül KARAKURT ÖTEN", "İngilizce Öğretmeni", 3),
+                ("Yeter Nur SAKAR", "İngilizce Öğretmeni", 3),
+                ("Ayşe ÇETİN", "Almanca Öğretmeni", 3),
+                ("Nazan KILINÇ", "Müzik Öğretmeni", 3),
+                ("Tuğba KUTLAR", "Müzik Öğretmeni", 3),
+                ("Erkan KARAKUZULU", "Beden Eğitimi Öğretmeni", 3),
+                ("Feyzullah BOZGEYİK", "Beden Eğitimi Öğretmeni", 3),
+                ("Sibel KAYA", "Beden Eğitimi Öğretmeni", 3),
+                ("Murat DEMİRHAN", "Beden Eğitimi Öğretmeni", 3),
+                ("Sibel UZUN ÖZER", "Görsel Sanatlar Öğretmeni", 3),
+                ("Sultan IŞIK PINAR", "Görsel Sanatlar Öğretmeni", 3),
+                ("Mehmet KARA", "Teknoloji Tasarım Öğretmeni", 3),
+                ("Döndü EROĞLU BİÇER", "Teknoloji Tasarım Öğretmeni", 3),
+                ("Esengül AKGÜL", "Teknoloji Tasarım Öğretmeni", 3),
+                ("Hatice TANKİŞİ", "Teknoloji Tasarım Öğretmeni", 3),
+                ("Ahmet GÜNDÜZ", "Bilişim Teknolojileri Öğretmeni", 3),
+                ("Mekselina KAYA", "Bilişim Teknolojileri Öğretmeni", 3),
+                ("Merve ŞAHİN", "Bilişim Teknolojileri Öğretmeni", 3),
+                ("Döner GÖKÇE", "Türkçe Öğretmeni (Muhtar)", 3),
+                ("Sabiha ÇOĞUM", "İngilizce Öğretmeni", 3)
+            ]
+            for n, s, p in new_teachers:
+                db_query(conn, "INSERT INTO teachers (name, subject, priority) VALUES (?,?,?)", (n, s, p))
+            conn.commit()
         conn.close()
     except Exception as e:
         print("DB Healing Error:", e)

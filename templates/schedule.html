@@ -101,37 +101,55 @@
 </div>
 
 {% if session.get('role') == 'class' %}
-<!-- Edit Modal -->
-<div id="schedule-edit-modal" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(15,23,42,0.92); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:9999; padding:20px; backdrop-filter:blur(20px);">
-    <div style="background:#fff; border-radius:35px; padding:50px; width:100%; max-width:1200px; max-height:95vh; overflow-y:auto; box-shadow: 0 50px 100px rgba(0,0,0,0.7); border: 4px solid rgba(59,130,246,0.2);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:40px; border-bottom: 4px solid #f1f5f9; padding-bottom: 25px;">
-            <h3 style="font-size:2.2rem; font-weight:1000; color:#1e1b4b; display: flex; align-items: center; gap: 20px;">
-                <span style="background: #3b82f6; color: white; width: 60px; height: 60px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem;">📝</span> Programı Güncelle
-            </h3>
-            <button onclick="document.getElementById('schedule-edit-modal').style.display='none';" style="background:#f1f5f9; border:none; width:55px; height:55px; border-radius:50%; font-size:1.8rem; cursor:pointer; color:#1e293b; display:flex; align-items:center; justify-content:center;">✕</button>
+<!-- Modernized Dark Modal with Flow -->
+<div id="schedule-edit-modal" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(2, 6, 23, 0.98); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:9999; padding:20px; backdrop-filter:blur(30px);">
+    
+    <!-- STAGE 1: WARNING -->
+    <div id="modal-stage-warning" style="background: rgba(15, 23, 42, 0.9); border: 2px solid rgba(239, 68, 68, 0.4); border-radius:40px; padding:60px; width:100%; max-width:800px; text-align:center; box-shadow: 0 40px 100px rgba(0,0,0,0.8); display: flex; flex-direction: column; align-items: center; gap: 30px;">
+        <div style="width:120px; height:120px; background:rgba(239, 68, 68, 0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; animation: pulse 2s infinite;">
+            <span style="font-size: 4rem;">⚠️</span>
+        </div>
+        <div>
+            <h3 style="font-size:2.5rem; font-weight:1000; color:#ffffff; margin-bottom: 15px;">ÖNEMLİ GÜVENLİK UYARISI</h3>
+            <p style="color:#94a3b8; font-size:1.2rem; font-weight:700; line-height:1.7;">
+                Ders programını bir kez kaydettiğinizde, sistem kalitesi ve veri tutarlılığı gereği <span style="color:#ef4444; text-decoration:underline;">önümüzdeki 48 saat boyunca</span> hiçbir şekilde değişiklik yapamazsınız. 
+                <br><br>
+                Lütfen her dersi ve öğretmeni doğru girdiğinizden emin olun. Yanlış girilen veriler okul genelindeki öğrenci dashboard'larını etkileyecektir.
+            </p>
+        </div>
+        <div style="display:flex; gap:20px; width:100%; margin-top:20px;">
+            <button type="button" onclick="document.getElementById('schedule-edit-modal').style.display='none';" style="flex:1; background:rgba(255,255,255,0.05); color:white; padding:20px; border-radius:20px; border:1px solid rgba(255,255,255,0.1); font-weight:900; cursor:pointer;">VAZGEÇ</button>
+            <button type="button" onclick="document.getElementById('modal-stage-warning').style.display='none'; document.getElementById('modal-stage-editor').style.display='block';" style="flex:2; background:#ef4444; color:white; padding:20px; border-radius:20px; border:none; font-weight:1000; font-size:1.1rem; cursor:pointer; box-shadow:0 15px 30px rgba(239,68,68,0.3);">OKUDUM, ANLADIM, DEVAM ET</button>
+        </div>
+    </div>
+
+    <!-- STAGE 2: EDITOR -->
+    <div id="modal-stage-editor" style="display:none; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(59, 130, 246, 0.3); border-radius:40px; padding:45px; width:100%; max-width:1300px; max-height:95vh; overflow-y:auto; box-shadow: 0 50px 150px rgba(0,0,0,0.9);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:35px; border-bottom: 2px solid rgba(255,255,255,0.05); padding-bottom: 20px;">
+            <h3 style="font-size:2rem; font-weight:1000; color:#ffffff;">📅 Ders Programı Girişi</h3>
+            <button type="button" onclick="document.getElementById('schedule-edit-modal').style.display='none';" style="background:none; border:none; font-size:3rem; cursor:pointer; color:#94a3b8;">✕</button>
         </div>
         <form method="POST" action="{{ url_for('class_dashboard_save_schedule') }}">
-            <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 25px;">
+            <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 20px;">
                 {% for day in days %}
-                <div style="background: #fbfcfe; border: 3px solid #eff6ff; padding: 22px; border-radius: 25px;">
-                    <h4 style="text-align:center; color:#1e40af; font-size:1.2rem; margin-bottom:25px; font-weight:1000; border-bottom:5px solid #dbeafe; padding-bottom:15px; letter-spacing: 1px;">{{ day | upper }}</h4>
+                <div style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(59, 130, 246, 0.2); padding: 18px; border-radius: 25px;">
+                    <h4 style="text-align:center; color:#60a5fa; font-size:1rem; margin-bottom:20px; font-weight:1000; border-bottom:3px solid rgba(59, 130, 246, 0.2); padding-bottom:12px; letter-spacing: 1.5px;">{{ day | upper }}</h4>
                     {% for p in periods %}
-                        <div style="margin-bottom: 18px; position: relative;">
-                            <span style="position: absolute; left: 14px; top: 16px; font-size: 0.85rem; font-weight: 1000; color: #3b82f6;">{{ p }}.</span>
+                        <div style="margin-bottom: 12px; position: relative;">
+                            <span style="position: absolute; left: 10px; top: 12px; font-size: 0.8rem; font-weight: 1000; color: #3b82f6;">{{ p }}.</span>
                             <input type="text" name="subject_{{ day }}_{{ p }}" 
                                    value="{{ timetable[day][p].subject if timetable and day in timetable and p in timetable[day] else '' }}" 
-                                   placeholder="Ders girin..." 
-                                   style="width:100%; padding:16px 16px 16px 40px; border:3px solid #d1e9ff; border-radius:15px; font-size:1.05rem; font-weight:900; color:#000 !important; background: #f0f7ff; outline:none; transition: all 0.3s;" 
-                                   onfocus="this.style.borderColor='#2563eb'; this.style.background='#fff'; this.style.boxShadow='0 0 0 6px rgba(37,99,235,0.15)'" 
-                                   onblur="this.style.borderColor='#d1e9ff'; this.style.background='#f0f7ff'; this.style.boxShadow='none'" />
+                                   placeholder="Ders..." 
+                                   style="width:100%; padding:12px 12px 12px 30px; border:2px solid rgba(59, 130, 246, 0.3); background: #000000 !important; border-radius:12px; font-size:0.9rem; font-weight:800; color:#ffffff !important; outline:none; transition: 0.3s;" 
+                                   onfocus="this.style.borderColor='#2563eb';" />
                         </div>
                     {% endfor %}
                 </div>
                 {% endfor %}
             </div>
-            <div style="margin-top:50px; text-align:right; border-top: 4px solid #f8fafc; padding-top: 35px; display: flex; justify-content: flex-end; gap: 20px;">
-                <button type="button" onclick="document.getElementById('schedule-edit-modal').style.display='none';" class="btn" style="background:#f1f5f9; color:#475569; font-weight:950; padding:20px 45px; border-radius:18px; border:none; cursor:pointer; font-size: 1.1rem;">❌ İPTAL ET</button>
-                <button type="submit" class="btn" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); color:white; font-weight:1000; padding:20px 70px; border-radius:20px; box-shadow: 0 15px 35px rgba(37,99,235,0.35); border:none; cursor:pointer; font-size: 1.3rem; text-transform: uppercase; letter-spacing: 1px;">💾 PROGRAMI YAYINLA</button>
+            <div style="margin-top:40px; text-align:right; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 30px; display: flex; justify-content: flex-end; gap: 15px;">
+                <button type="button" onclick="document.getElementById('schedule-edit-modal').style.display='none';" style="background:transparent; color:#94a3b8; font-weight:900; padding:15px 35px; border-radius:15px; border:1px solid #334155; cursor:pointer;">İPTAL</button>
+                <button type="submit" style="background: #2563eb; color:white; font-weight:1000; padding:18px 50px; border-radius:15px; border:none; cursor:pointer; font-size: 1.1rem; box-shadow: 0 10px 25px rgba(37,99,235,0.4);">💾 KAYDET VE YAYINLA</button>
             </div>
         </form>
     </div>

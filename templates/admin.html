@@ -14,13 +14,13 @@
     <div class="card-body" style="padding: 0 !important; background: transparent !important;">
         
         <!-- Tab Navigation -->
-        <div class="nav-tabs" style="padding: 30px 40px 0 40px; gap: 10px; border-bottom: 2px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.2) !important; display: flex; flex-wrap: wrap;">
-            <div class="nav-tab active" onclick="showTab(event, 'users')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s; background: rgba(37, 99, 235, 0.2);">👤 Kullanıcı & Sınıf</div>
-            <div class="nav-tab" onclick="showTab(event, 'announcements')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">📢 Duyurular</div>
-            <div class="nav-tab" onclick="showTab(event, 'teachers_tab')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">🎓 Eğitmenler</div>
-            <div class="nav-tab" onclick="showTab(event, 'exams_keys')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">📝 Sınav & Anahtar</div>
-            <div class="nav-tab" onclick="showTab(event, 'schedules')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">📅 Programlar</div>
-            <div class="nav-tab" onclick="showTab(event, 'settings_tab')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">⭐ Okul Kültürü</div>
+<div class="nav-tabs" style="padding: 30px 40px 0 40px; gap: 10px; border-bottom: 2px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.2) !important; display: flex; flex-wrap: wrap;">
+            <div class="nav-tab active" data-tab="users" onclick="showTab(event, 'users')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s; background: rgba(37, 99, 235, 0.2);">👤 Kullanıcılar</div>
+            <div class="nav-tab" data-tab="announcements" onclick="showTab(event, 'announcements')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">📢 Duyurular</div>
+            <div class="nav-tab" data-tab="teachers_tab" onclick="showTab(event, 'teachers_tab')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">🎓 Eğitmenler</div>
+            <div class="nav-tab" data-tab="exams_keys" onclick="showTab(event, 'exams_keys')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">📝 Sınavlar</div>
+            <div class="nav-tab" data-tab="schedules" onclick="showTab(event, 'schedules')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">📅 Ders Programları</div>
+            <div class="nav-tab" data-tab="settings_tab" onclick="showTab(event, 'settings_tab')" style="cursor:pointer; font-weight: 950; padding: 20px 35px; border-radius: 20px 20px 0 0; color: white !important; font-size: 1.1rem; transition: 0.3s;">⭐ Okul Kültürü</div>
         </div>
 
         <div style="padding: 50px;">
@@ -77,7 +77,7 @@
                                             <span class="badge {% if user.role=='admin' %}badge-danger{% elif user.role=='class' %}badge-success{% else %}badge-primary{% endif %}">{{ user.role.upper() }}</span>
                                         </td>
                                         <td style="padding: 15px; text-align: right;">
-                                            <form action="{{ url_for('admin_action') }}" method="POST" style="display:inline;">
+                                            <form action="{{ url_for('admin_action') }}" method="POST" style="display:inline;" onsubmit="return confirm('Bu kullanıcıyı silmek istediğinize emin misiniz?')">
                                                 <input type="hidden" name="action" value="delete_user">
                                                 <input type="hidden" name="id" value="{{ user.id }}">
                                                 <button type="submit" style="background: none; border: none; color: #ef4444; font-weight: 900; cursor: pointer;">Sil</button>
@@ -111,7 +111,7 @@
                             <h5 style="color: #60a5fa; font-weight: 900; margin-bottom: 5px;">{{ ann.title }}</h5>
                             <p style="color: rgba(255,255,255,0.7); font-size: 0.9rem;">{{ ann.date }}</p>
                         </div>
-                        <form action="{{ url_for('admin_action') }}" method="POST">
+                        <form action="{{ url_for('admin_action') }}" method="POST" onsubmit="return confirm('Bu duyuruyu silmek istediğinize emin misiniz?')">
                             <input type="hidden" name="action" value="delete_announcement">
                             <input type="hidden" name="id" value="{{ ann.id }}">
                             <button type="submit" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; padding: 10px 20px; border-radius: 10px; font-weight: 800;">KALDIR</button>
@@ -122,54 +122,206 @@
             </div>
 
             <!-- Diğer sekmeler için skeleton yapı (hızlı yükleme ve hata önleme için) -->
+            <!-- ==================== TEACHERS TAB ==================== -->
             <div id="teachers_tab" class="tab-pane">
-                 <h4 style="color:white; font-weight:950;">Eğitmen Yönetimi</h4>
-                 <p style="color:#60a5fa;">Bu bölüm geliştirilmiş sürümde tam fonksiyonel olarak çalışmaktadır.</p>
+                <div style="background: rgba(0, 0, 0, 0.6); padding: 35px; border-radius: 30px; border: 1px solid rgba(59, 130, 246, 0.3); margin-bottom: 40px;">
+                    <h4 style="color:#ffffff; font-weight: 950; margin-bottom: 25px;">🎓 Yeni Eğitmen Ekle</h4>
+                    <form action="{{ url_for('admin_action') }}" method="POST" style="display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 20px;">
+                        <input type="hidden" name="action" value="add_teacher">
+                        <input type="text" name="name" required placeholder="Ad Soyad" class="form-control" style="background: #000; color: #fff; border: 2px solid #2563eb; padding: 15px; border-radius: 12px;">
+                        <input type="text" name="subject" required placeholder="Branş (Örn: Matematik)" class="form-control" style="background: #000; color: #fff; border: 2px solid #2563eb; padding: 15px; border-radius: 12px;">
+                        <button type="submit" class="btn" style="background: #2563eb; color: white; font-weight: 950; border-radius: 12px; border: none; cursor: pointer;">KAYDET</button>
+                    </form>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;">
+                    {% for t in teachers %}
+                    <div class="teacher-card {% if t.priority < 3 %}gold-rank{% endif %}" data-priority="{{ t.priority }}">
+                        <div>
+                            <h5 class="teacher-name">
+                                {% if t.priority == 1 %}👑 {% elif t.priority == 2 %}⭐ {% endif %}{{ t.name }}
+                            </h5>
+                            <span class="teacher-subject">{{ t.subject }}</span>
+                        </div>
+                        <form action="{{ url_for('admin_action') }}" method="POST" onsubmit="return confirm('Bu eğitmeni kadrodan silmek istediğinize emin misiniz?')">
+                            <input type="hidden" name="action" value="delete_teacher">
+                            <input type="hidden" name="id" value="{{ t.id }}">
+                            <button type="submit" class="delete-btn">✕</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
+
+            <!-- ==================== EXAMS TAB ==================== -->
             <div id="exams_keys" class="tab-pane">
-                 <h4 style="color:white; font-weight:950;">Deneme & Cevap Anahtarları</h4>
-                 <p style="color:#60a5fa;">Bu bölüm geliştirilmiş sürümde tam fonksiyonel olarak çalışmaktadır.</p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 40px;">
+                    <div style="background: rgba(0, 0, 0, 0.6); padding: 30px; border-radius: 30px; border: 1px solid rgba(59, 130, 246, 0.3);">
+                        <h4 style="color:#ffffff; font-weight: 950; margin-bottom: 20px;">📝 Yeni Sınav Tanımla</h4>
+                        <form action="{{ url_for('admin_action') }}" method="POST">
+                            <input type="hidden" name="action" value="add_exam">
+                            <input type="text" name="title" required placeholder="Sınav Adı (Örn: LGS Deneme-1)" style="width:100%; padding:15px; background:#000; color:#fff; border:2px solid #2563eb; border-radius:12px; margin-bottom:15px; font-weight:700;">
+                            <input type="date" name="date" required style="width:100%; padding:15px; background:#000; color:#fff; border:2px solid #2563eb; border-radius:12px; margin-bottom:20px; font-weight:700;">
+                            <button type="submit" class="btn" style="width:100%; background:#2563eb; color:white; padding:15px; font-weight:950; border-radius:12px; border:none;">SINAVI EKLE</button>
+                        </form>
+                    </div>
+                    <div style="background: rgba(0, 0, 0, 0.6); padding: 30px; border-radius: 30px; border: 1px solid rgba(59, 130, 246, 0.3);">
+                        <h4 style="color:#ffffff; font-weight: 950; margin-bottom: 20px;">🔑 Cevap Anahtarı Yükle</h4>
+                        <form action="{{ url_for('admin_action') }}" method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="action" value="add_exam_key">
+                            <select name="exam_id" required style="width:100%; padding:15px; background:#000; color:#fff; border:2px solid #2563eb; border-radius:12px; margin-bottom:15px; font-weight:700;">
+                                <option value="">Sınav Seçiniz...</option>
+                                {% for ex in exams %}
+                                <option value="{{ ex.id }}">{{ ex.title }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="title" required placeholder="Anahtar Başlığı (Örn: A Kitapçığı)" style="width:100%; padding:15px; background:#000; color:#fff; border:2px solid #2563eb; border-radius:12px; margin-bottom:15px; font-weight:700;">
+                            <textarea name="text_content" placeholder="Metin Cevaplar (Opsiyonel)" style="width:100%; padding:15px; background:#000; color:#fff; border:2px solid #2563eb; border-radius:12px; margin-bottom:15px; font-weight:600;"></textarea>
+                            <div style="margin-bottom:20px;">
+                                <label style="display:block; color:#60a5fa; font-size:0.8rem; font-weight:800; margin-bottom:5px;">GÖRSEL YÜKLE (Opsiyonel)</label>
+                                <input type="file" name="image_file" style="color:white; font-size:0.8rem;">
+                            </div>
+                            <button type="submit" class="btn" style="width:100%; background:#2563eb; color:white; padding:15px; font-weight:950; border-radius:12px; border:none;">ANAHTARI YAYINLA</button>
+                        </form>
+                    </div>
+                </div>
             </div>
+
+            <!-- ==================== SCHEDULES TAB ==================== -->
             <div id="schedules" class="tab-pane">
-                 <h4 style="color:white; font-weight:950;">Haftalık Ders Programları</h4>
-                 <p style="color:#60a5fa;">Bu bölüm geliştirilmiş sürümde tam fonksiyonel olarak çalışmaktadır.</p>
+                <div style="background: rgba(0, 0, 0, 0.6); padding: 35px; border-radius: 30px; border: 1px solid rgba(59, 130, 246, 0.3);">
+                    <h4 style="color:#ffffff; font-weight: 950; margin-bottom: 20px;">📅 Mevcut Ders Programları</h4>
+                    <div style="max-height: 500px; overflow-y: auto;">
+                        <table style="width:100%; border-collapse: collapse;">
+                            <thead><tr style="border-bottom: 2px solid rgba(255,255,255,0.1); color:#60a5fa; font-weight:900;"><th style="padding:15px; text-align:left;">SINIF</th><th style="padding:15px; text-align:left;">DERS/HOCA</th><th style="padding:15px; text-align:left;">ZAMAN</th><th style="padding:15px; text-align:right;">İŞLEM</th></tr></thead>
+                            <tbody>
+                                {% for s in schedules %}
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <td style="padding:15px; color:white; font-weight:800;">{{ s.grade }}/{{ s.branch }}</td>
+                                    <td style="padding:15px; color:white;"><b>{{ s.subject }}</b><br><small style="color:#94a3b8;">{{ s.teacher }}</small></td>
+                                    <td style="padding:15px; color:white;">{{ s.day }} - {{ s.period }}. Ders</td>
+                                    <td style="padding:15px; text-align:right;">
+                                        <form action="{{ url_for('admin_action') }}" method="POST" onsubmit="return confirm('Bu ders programı kaydını silmek istediğinize emin misiniz?')">
+                                            <input type="hidden" name="action" value="delete_schedule">
+                                            <input type="hidden" name="id" value="{{ s.id }}">
+                                            <button type="submit" style="background:none; border:none; color:#ef4444; font-weight:900; cursor:pointer;">Sil</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
+
+            <!-- ==================== SETTINGS TAB ==================== -->
             <div id="settings_tab" class="tab-pane">
-                 <h4 style="color:white; font-weight:950;">Okul Kültürü Ayarları</h4>
-                 <p style="color:#60a5fa;">Bu bölüm geliştirilmiş sürümde tam fonksiyonel olarak çalışmaktadır.</p>
+                <div style="background: rgba(0, 0, 0, 0.6); padding: 40px; border-radius: 30px; border: 1px solid rgba(59, 130, 246, 0.3);">
+                    <h4 style="color:#ffffff; font-weight: 950; margin-bottom: 30px;">🌟 Okul Kültürü Masası</h4>
+                    <form action="{{ url_for('admin_action') }}" method="POST">
+                        <input type="hidden" name="action" value="update_settings">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
+                            <div>
+                                <label style="display:block; color:#60a5fa; font-weight:900; margin-bottom:12px;">HAFTANIN SINIFI</label>
+                                <input type="text" name="class_of_the_week" value="{{ settings.get('class_of_the_week', '') }}" style="width:100%; padding:18px; background:#000; color:#fff; border:2px solid #2563eb; border-radius:15px; font-weight:800;">
+                                <small style="color:rgba(255,255,255,0.4);">Örn: 8/E Sınıfı</small>
+                            </div>
+                            <div>
+                                <label style="display:block; color:#60a5fa; font-weight:900; margin-bottom:12px;">ONUR KÖŞESİ (LGS ŞAMPİYONU)</label>
+                                <input type="text" name="honor_board" value="{{ settings.get('honor_board', '') }}" style="width:100%; padding:18px; background:#000; color:#fff; border:2px solid #2563eb; border-radius:15px; font-weight:800;">
+                                <small style="color:rgba(255,255,255,0.4);">Örn: Ahmet Yılmaz (495 Puan)</small>
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 30px;">
+                            <label style="display:block; color:#60a5fa; font-weight:900; margin-bottom:12px;">FLAŞ MESAJ (MANŞET DUYURU)</label>
+                            <textarea name="flash_message" style="width:100%; padding:18px; background:#000; color:#fff; border:2px solid #2563eb; border-radius:15px; font-weight:700;" rows="3">{{ settings.get('flash_message', '') }}</textarea>
+                            <div style="margin-top:15px;">
+                                <label style="color:white; font-weight:800; cursor:pointer;"><input type="checkbox" name="flash_active" value="1" {% if settings.get('flash_active') == '1' %}checked{% endif %} style="margin-right:10px;"> Manşeti Yayına Al</label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn" style="background:#2563eb; color:white; padding:20px 60px; font-weight:950; border-radius:15px; border:none; cursor:pointer; font-size:1.1rem; box-shadow:0 10px 30px rgba(37,99,235,0.4);">AYARLARI KAYDET</button>
+                    </form>
+                </div>
             </div>
 
         </div>
     </div>
 </div>
 
+{% endblock %}
+
+{% block scripts %}
 <script>
 function showTab(evt, tabName) {
-    var i, tabpane, navtab;
-    tabpane = document.getElementsByClassName("tab-pane");
-    for (i = 0; i < tabpane.length; i++) {
-        tabpane[i].style.display = "none";
+    // Tüm sekmeleri ve panelleri gizle
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    
+    // Hedef paneli göster
+    const target = document.getElementById(tabName);
+    if(target) target.classList.add("active");
+    
+    // Tıklanan sekmeyi aktif yap veya yönlendirilen sekmeyi bul
+    if(evt) {
+        evt.currentTarget.classList.add("active");
+    } else {
+        const matchingTab = document.querySelector(`.nav-tab[data-tab="${tabName}"]`);
+        if(matchingTab) matchingTab.classList.add("active");
     }
-    navtab = document.getElementsByClassName("nav-tab");
-    for (i = 0; i < navtab.length; i++) {
-        navtab[i].classList.remove("active");
-        navtab[i].style.background = "transparent";
-    }
-    document.getElementById(tabName).style.display = "block";
-    evt.currentTarget.classList.add("active");
-    evt.currentTarget.style.background = "rgba(37, 99, 235, 0.2)";
+    window.location.hash = tabName;
 }
 
 function toggleAdminFields(role) {
     const fields = document.getElementById('class_fields');
     if(fields) fields.style.display = (role === 'class' || role === 'student') ? 'grid' : 'none';
 }
+
+// Sayfa yüklendiğinde hash'e göre sekmeyi aç
+window.addEventListener('load', function() {
+    let hash = window.location.hash.replace('#', '');
+    if (hash) {
+        showTab(null, hash);
+    }
+});
 </script>
 
 <style>
 .tab-pane { display: none; }
-.tab-pane.active { display: block; animation: fadeIn 0.4s ease; }
+.tab-pane.active { display: block !important; animation: fadeIn 0.4s ease; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.nav-tab.active { border-bottom: 4px solid #2563eb; }
+.nav-tab.active { border-bottom: 4px solid #2563eb; background: rgba(37, 99, 235, 0.4) !important; color: #ffd700 !important; }
+
+.teacher-card {
+    background: rgba(255,255,255,0.03); 
+    padding: 25px; 
+    border-radius: 25px; 
+    border: 1px solid rgba(255,255,255,0.08); 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    transition: 0.3s;
+}
+.teacher-card.gold-rank {
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(0,0,0,0.6));
+    border-color: #ffd700;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.1);
+}
+.teacher-card:hover { border-color: #2563eb; }
+.teacher-name { color: #ffffff; font-weight: 950; margin-bottom: 5px; font-size: 1.1rem; }
+.gold-rank .teacher-name { color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.3); }
+.teacher-subject { color: #60a5fa; font-size: 0.85rem; font-weight: 800; text-transform: uppercase; }
+.gold-rank .teacher-subject { color: #ffffff; }
+.delete-btn {
+    background: rgba(239, 68, 68, 0.1); 
+    color: #ef4444; 
+    border: 1px solid rgba(239, 68, 68, 0.3); 
+    width: 40px; 
+    height: 40px; 
+    border-radius: 12px; 
+    font-weight: 900; 
+    cursor: pointer;
+    transition: 0.2s;
+}
+.delete-btn:hover { background: #ef4444; color: white; }
 </style>
 {% endblock %}

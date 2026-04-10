@@ -18,9 +18,18 @@
                     </thead>
                     <tbody>
                         {% for teacher in teachers %}
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); transition: 0.3s;">
-                            <td style="padding: 15px;"><strong style="color:#ffffff; font-size:1.1rem; font-weight: 900;">{{ teacher.name }}</strong></td>
-                            <td style="padding: 15px;"><span class="badge badge-primary" style="font-size:0.9rem; font-weight: 950; padding: 8px 15px; border-radius: 10px;">{{ teacher.subject | upper }}</span></td>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); transition: 0.3s; background: {% if teacher.priority < 3 %}rgba(255, 215, 0, 0.05){% else %}transparent{% endif %};">
+                            <td style="padding: 15px;">
+                                <strong style="color:{% if teacher.priority < 3 %}#ffd700{% else %}#ffffff{% endif %}; font-size:1.1rem; font-weight: 900;">
+                                    {% if teacher.priority == 1 %}👑 {% elif teacher.priority == 2 %}⭐ {% endif %}{{ teacher.name }}
+                                </strong>
+                            </td>
+                            <td style="padding: 15px;">
+                                <span class="badge {% if teacher.priority < 3 %}badge-warning{% else %}badge-primary{% endif %}" 
+                                      style="font-size:0.9rem; font-weight: 950; padding: 8px 15px; border-radius: 10px; {% if teacher.priority < 3 %}background:#ffd700; color:#000;{% endif %}">
+                                    {{ teacher.subject | upper }}
+                                </span>
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
